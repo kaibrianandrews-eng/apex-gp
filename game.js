@@ -64,7 +64,7 @@ $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
  if(d.k)S.track=+d.k;if(d.m)S.mode=d.m;if(d.t){S.team=+d.t;S.custom=false}if(d.cu){S.custom=true;selectCar(d.cu)}if(d.l)S.laps=+d.l;if(d.d)S.diff=+d.d;if(d.v)S.voice=d.v=='1';if(d.w)S.weather=d.w;
  if(d.mu){S.music=d.mu=='1';initSnd();if(music){S.music?music.play('menu',.5):music.stop()}}
  if(b.id=='champReset'){CH={round:0,pts:{},log:[]}}
- if(d.gq){S.gq=d.gq;const q=gqOf();if(q!==A.GQ){A.GQ=q;applyGfx(false);for(const k in carCache)delete carCache[k];customCar=null;T&&(T.key='');loadTrack(trackIdx());setupDemo()}}
+ if(d.gq){S.gq=d.gq;const q=gqOf();if(q!==A.GQ){A.GQ=q;applyGfx(false);setupPost();for(const k in carCache)delete carCache[k];customCar=null;T&&(T.key='');loadTrack(trackIdx());setupDemo()}}
  drawMenu();save();if(d.t||d.cu)setupDemo();if(d.k||d.w||d.m||b.id=='champReset'){const k0=T&&T.key;loadTrack(trackIdx());if(T.key!==k0)setupDemo()}});
 drawMenu();
 
@@ -90,7 +90,7 @@ const sun=new THREE.DirectionalLight(0xffffff,1.3);sun.castShadow=true;sun.shado
 Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:400});sun.shadow.bias=-.0004;scene.add(sun,sun.target);
 const SUNDIR=new THREE.Vector3(.5,.8,.35).normalize();
 const pmrem=new THREE.PMREMGenerator(R);let envRT=null;
-function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();if(typeof sizePost=='function')sizePost()}
 addEventListener('resize',resize);resize();applyGfx(true);
 
 /* ---------- effects ---------- */
@@ -123,8 +123,8 @@ function loadTrack(k){
  if(T){T.dispose()}
  T=A.buildTrack(A.TRACKS[k],scene,{rain:rain(),q:A.GQ});T.k=k;T.key=key;const th=T.th;rainLines.visible=!!(th.rain||th.snow);rainLines.material.color.set(th.snow?0xffffff:0xb8c6d4);rainLines.material.opacity=th.snow?.95:.42;if(SM){SM.clear();FX.clear()}
  scene.fog=new THREE.Fog(th.fog,th.fogN,th.fogF);scene.background=new THREE.Color(th.fog);
- hemi.color.setHex(th.hemi[0]);hemi.groundColor.setHex(th.hemi[1]);hemi.intensity=th.hemi[2];
- sun.color.setHex(th.sun[0]);sun.intensity=th.sun[1];SUNDIR.set(...th.sunDir).normalize();
+ hemi.color.setHex(th.hemi[0]);hemi.groundColor.setHex(th.hemi[1]);hemi.intensity=th.hemi[2]*.78;
+ sun.color.setHex(th.sun[0]);sun.intensity=th.sun[1]*1.12;SUNDIR.set(...th.sunDir).normalize();
  R.toneMappingExposure=th.exp;
  if(envRT)envRT.dispose();envRT=pmrem.fromScene(T.envScene,.02);scene.environment=envRT.texture;
  buildCrews();crewColors();
@@ -132,22 +132,57 @@ function loadTrack(k){
 }
 function posFromS(s,lat){const sm=mod(s,T.L),f0=sm/T.ds,j=Math.floor(f0)%T.N,j2=(j+1)%T.N,f=f0-Math.floor(f0);
  const nx=T.NX[j],nz=T.NZ[j];return{x:T.PX[j]+(T.PX[j2]-T.PX[j])*f+nx*lat,z:T.PZ[j]+(T.PZ[j2]-T.PZ[j])*f+nz*lat,h:T.ANG[j]+wr(T.ANG[j2]-T.ANG[j])*f,i:j}}
+/* ---------- cinematic post-processing (Medium/High): bloom, colour grade, vignette, lens fringe, speed blur, grain ---------- */
+var CMP=null,bloomP=null,gradeP=null,fxaaP=null,speedBlur=0,postInit=false;
+const GradeShader={uniforms:{tDiffuse:{value:null},vig:{value:.32},ca:{value:.0035},grain:{value:.022},time:{value:0},blur:{value:0},sat:{value:1.04},con:{value:1.08},res:{value:new THREE.Vector2(1,1)}},
+ vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform sampler2D tDiffuse;uniform float vig,ca,grain,time,blur,sat,con;uniform vec2 res;varying vec2 vUv;
+void main(){vec2 c=vUv-.5;float r=length(c);vec3 col;
+ if(blur>.001){col=vec3(0.);for(int i=0;i<6;i++){float k=1.-blur*float(i)*r;col+=texture2D(tDiffuse,.5+c*k).rgb;}col/=6.;}
+ else col=texture2D(tDiffuse,vUv).rgb;
+ float k=ca*r*r*4.;col.r=texture2D(tDiffuse,vUv+c*k).r*.7+col.r*.3;col.b=texture2D(tDiffuse,vUv-c*k).b*.7+col.b*.3;
+ float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,sat);col=(col-.5)*con+.5;
+ col*=mix(vec3(.94,.98,1.05),vec3(1.03,1.,.96),smoothstep(.15,.75,l));
+ col*=1.-vig*smoothstep(.25,.85,r*1.25);
+ col+=(fract(sin(dot(vUv*res+time,vec2(12.9898,78.233)))*43758.5453)-.5)*grain;
+ gl_FragColor=vec4(clamp(col,0.,1.),1.);}`};
+function setupPost(){if(CMP){CMP.renderTarget1.dispose();CMP.renderTarget2.dispose();CMP=null}
+ if(A.GQ==0||!THREE.EffectComposer||!THREE.RenderPass||!THREE.ShaderPass)return;
+ try{const gl2=R.capabilities.isWebGL2,RT=gl2&&THREE.WebGLMultisampleRenderTarget?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget;
+  const rt=new RT(innerWidth,innerHeight,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,encoding:THREE.sRGBEncoding});if(rt.samples!==undefined)rt.samples=4;
+  CMP=new THREE.EffectComposer(R,rt);CMP.addPass(new THREE.RenderPass(scene,cam));
+  if(A.GQ==2&&THREE.UnrealBloomPass){bloomP=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.32,.4,.93);CMP.addPass(bloomP)}else bloomP=null;
+  if(!(rt.samples>0)&&THREE.FXAAShader){fxaaP=new THREE.ShaderPass(THREE.FXAAShader);CMP.addPass(fxaaP)}else fxaaP=null;
+  gradeP=new THREE.ShaderPass(GradeShader);if(A.GQ==1){gradeP.uniforms.ca.value=0;gradeP.uniforms.grain.value=.012}CMP.addPass(gradeP);
+  sizePost()}catch(e){console.warn('post off',e);CMP=null}}
+function sizePost(){if(!CMP)return;const pr=R.getPixelRatio();CMP.setPixelRatio(pr);CMP.setSize(innerWidth,innerHeight);
+ if(fxaaP)fxaaP.uniforms.resolution.value.set(1/(innerWidth*pr),1/(innerHeight*pr));gradeP.uniforms.res.value.set(innerWidth*pr,innerHeight*pr)}
+// one place that draws the world each frame
+function rend(tsec,spd){if(!postInit){postInit=true;setupPost()}if(T&&T.skyU)T.skyU.t.value=performance.now()/1000;
+ if(!CMP){R.render(scene,cam);return}
+ const want=(A.GQ==2&&spd>0)?clamp((spd-60)/40,0,1)*.035:0;speedBlur+=(want-speedBlur)*.08;gradeP.uniforms.blur.value=speedBlur;gradeP.uniforms.time.value=(performance.now()%10000)/7;
+ if(bloomP)bloomP.strength=T&&T.th&&(T.th.stars||T.def.theme=='tunnel')?.6:.32;
+ CMP.render()}
 /* ---------- pit crew: 17 animated mechanics per team, all instanced (cheap on phones) ---------- */
 const NCR=17,CRW=TEAMS.length;
-const crG={legs:(()=>{const g=new THREE.BoxGeometry(.36,.82,.24);g.translate(0,.41,0);return g})(),
- torso:(()=>{const g=new THREE.BoxGeometry(.5,.62,.3);g.translate(0,.31,0);return g})(),
- head:new THREE.SphereGeometry(.16,10,8),
- arm:(()=>{const g=new THREE.BoxGeometry(.12,.56,.12);g.translate(0,-.28,0);return g})(),
- gun:(()=>{const g=new THREE.BoxGeometry(.14,.14,.44);g.translate(0,0,.14);return g})(),
- tyre:(()=>{const g=new THREE.CylinderGeometry(.34,.34,.34,14);g.rotateZ(Math.PI/2);return g})(),
- jack:(()=>{const g=new THREE.BoxGeometry(.13,.13,1.8);g.translate(0,0,.9);return g})(),
- pole:(()=>{const g=new THREE.BoxGeometry(.04,1.3,.04);g.translate(0,.65,0);return g})(),
- sign:(()=>{const g=new THREE.CylinderGeometry(.3,.3,.05,18);g.rotateX(Math.PI/2);g.translate(0,1.32,0);return g})()};
-const crCnt={legs:NCR,torso:NCR,head:NCR,arm:NCR*2,gun:4,tyre:8,jack:2,pole:1,sign:1},CRI={};
-for(const k in crCnt){const m=new THREE.InstancedMesh(crG[k],new THREE.MeshLambertMaterial({color:0xffffff}),crCnt[k]*CRW);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;if(k=='torso'||k=='legs')m.castShadow=true;scene.add(m);CRI[k]=m}
+function mergeG(list){const pos=[],nrm=[];list.forEach(g=>{g=g.index?g.toNonIndexed():g;g.computeVertexNormals&&!g.attributes.normal&&g.computeVertexNormals();pos.push(...g.attributes.position.array);nrm.push(...g.attributes.normal.array)});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));return g}
+const V2=a=>a.map(p=>new THREE.Vector2(p[0],p[1]));
+const crG={legs:mergeG([-.1,.1].flatMap(x=>{const l=new THREE.CylinderGeometry(.085,.07,.78,8);l.translate(x,.43,0);const b=new THREE.BoxGeometry(.13,.08,.26);b.translate(x,.04,.05);return[l,b]}).concat([(()=>{const h=new THREE.CylinderGeometry(.19,.17,.16,10);h.scale(1,1,.65);h.translate(0,.76,0);return h})()])),
+ torso:(()=>{const g=new THREE.LatheGeometry(V2([[0,0],[.19,0],[.21,.22],[.25,.46],[.26,.56],[.15,.63],[.06,.66]]),10);g.scale(1,1,.64);return g})(),
+ head:(()=>{const g=new THREE.SphereGeometry(.17,14,10);g.scale(1,1.05,1.08);return g})(),
+ visor:(()=>{const g=new THREE.SphereGeometry(.176,14,6,Math.PI/2-.95,1.9,1.05,.55);g.scale(1,1.05,1.08);return g})(),
+ arm:mergeG([(()=>{const g=new THREE.CylinderGeometry(.065,.055,.52,7);g.translate(0,-.26,0);return g})(),(()=>{const g=new THREE.SphereGeometry(.068,7,5);g.translate(0,-.55,0);return g})(),(()=>{const g=new THREE.SphereGeometry(.075,7,5);return g})()]),
+ gun:mergeG([(()=>{const g=new THREE.CylinderGeometry(.07,.07,.3,10);g.rotateX(Math.PI/2);g.translate(0,0,.2);return g})(),(()=>{const g=new THREE.BoxGeometry(.06,.16,.08);g.translate(0,-.08,.1);return g})()]),
+ tyre:(()=>{const g=new THREE.CylinderGeometry(.34,.34,.34,16);g.rotateZ(Math.PI/2);return g})(),
+ jack:mergeG([(()=>{const g=new THREE.BoxGeometry(.08,.08,1.6);g.translate(0,0,.8);return g})(),(()=>{const g=new THREE.BoxGeometry(.5,.12,.22);g.translate(0,-.02,1.62);return g})(),(()=>{const g=new THREE.BoxGeometry(.3,.06,.06);g.translate(0,0,0);return g})()]),
+ pole:(()=>{const g=new THREE.CylinderGeometry(.022,.022,1.3,6);g.translate(0,.65,0);return g})(),
+ sign:(()=>{const g=new THREE.CylinderGeometry(.3,.3,.05,20);g.rotateX(Math.PI/2);g.translate(0,1.32,0);return g})()};
+const crCnt={legs:NCR,torso:NCR,head:NCR,visor:NCR,arm:NCR*2,gun:4,tyre:8,jack:2,pole:1,sign:1},CRI={};
+for(const k in crCnt){const m=new THREE.InstancedMesh(crG[k],k=='visor'||k=='head'?new THREE.MeshStandardMaterial({color:0xffffff,metalness:k=='visor'?.9:.2,roughness:k=='visor'?.08:.3}):new THREE.MeshLambertMaterial({color:0xffffff}),crCnt[k]*CRW);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;if(k=='torso'||k=='legs')m.castShadow=true;scene.add(m);CRI[k]=m}
 const _c=new THREE.Color();
 function crewColors(){for(let t=0;t<CRW;t++){const tm=teamObj(t),acc=(S.custom&&t==S.team)?hx(S.car.h):tm.a;
-  for(let j=0;j<NCR;j++){const i=t*NCR+j;CRI.legs.setColorAt(i,_c.setHex(tm.c).multiplyScalar(.5));CRI.torso.setColorAt(i,_c.setHex(tm.c).multiplyScalar(.82));CRI.arm.setColorAt(i*2,_c);CRI.arm.setColorAt(i*2+1,_c);CRI.head.setColorAt(i,_c.setHex(acc))}
+  for(let j=0;j<NCR;j++){const i=t*NCR+j;CRI.legs.setColorAt(i,_c.setHex(tm.c).multiplyScalar(.5));CRI.torso.setColorAt(i,_c.setHex(tm.c).multiplyScalar(.82));CRI.arm.setColorAt(i*2,_c);CRI.arm.setColorAt(i*2+1,_c);CRI.head.setColorAt(i,_c.setHex(acc));CRI.visor.setColorAt(i,_c.setHex(0x101218))}
   for(let j=0;j<4;j++)CRI.gun.setColorAt(t*4+j,_c.setHex(0x1c1c20));
   for(let j=0;j<8;j++)CRI.tyre.setColorAt(t*8+j,_c.setHex(j<4?0x161616:tm.c));
   CRI.jack.setColorAt(t*2,_c.setHex(0xd0d4da));CRI.jack.setColorAt(t*2+1,_c);CRI.pole.setColorAt(t,_c.setHex(0xbbbbbb));CRI.sign.setColorAt(t,_c.setHex(0xe01010))}
@@ -188,7 +223,7 @@ function hideM(mesh,i){_m.makeScale(0,0,0);mesh.setMatrixAt(i,_m)}
 function placeFig(i,x,z,yaw,cr,aL,aR,bob){const ly=.82*(1-.42*cr),ty=ly+bob,lean=cr*.55;
  setM(CRI.legs,i,x,0,z,yaw,0,1,1-.42*cr);setM(CRI.torso,i,x,ty,z,yaw,lean);
  const c=Math.cos(yaw),s=Math.sin(yaw),fwd=Math.sin(lean)*.62,shY=ty+Math.cos(lean)*.56,hx_=x+s*fwd,hz=z+c*fwd;
- setM(CRI.head,i,x+s*(fwd+.05),shY+.2,z+c*(fwd+.05),yaw);
+ setM(CRI.head,i,x+s*(fwd+.05),shY+.2,z+c*(fwd+.05),yaw);setM(CRI.visor,i,x+s*(fwd+.05),shY+.2,z+c*(fwd+.05),yaw);
  const sx=c*.31,sz=-s*.31;setM(CRI.arm,i*2,hx_+sx,shY,hz+sz,yaw,-aL);setM(CRI.arm,i*2+1,hx_-sx,shY,hz-sz,yaw,-aR);
  return{shY,hx:hx_,hz,c,s,sx,sz}}
 function layCrew(cr,u,dt,force,tsec){const base=cr.k*NCR;let moved=false;
@@ -990,7 +1025,7 @@ $('gl').addEventListener('wheel',e=>{if(phase=='garage'){gZoom=clamp(gZoom+e.del
 function garageStep(dt,t){if(gDrag==null)gRot+=dt*.25;if(gCar){gCar.rotation.y=gRot;gCar.userData.wheels.forEach(w=>{if(w.f)w.piv.rotation.y=Math.sin(t*.7)*.25})}
  const w=innerWidth,pan=w>820?Math.min(420,w*.36):0;gCam.aspect=w/innerHeight;gCam.setViewOffset(w,innerHeight,pan/2,0,w,innerHeight);gCam.position.set(Math.cos(.6)*gZoom,2.3,Math.sin(.6)*gZoom);gCam.lookAt(0,.45,0);gCam.updateProjectionMatrix();
  if(snd){const k=t-gRev,on=k<3.2&&sndOn,rpm=on?(k<.5?4000+16000*k:k<1.1?12000-6000*(k-.5):k<1.6?6400+11000*(k-1.1):k<3.2?12000-5000*(k-1.6):4000):4000;setEng(snd.me,rpm,on?.09:0,snd.A.currentTime,S.car.snd);if(gCar)gCar.userData.flame(on&&rpm>9000?.8:0);if(gCar&&on)gCar.userData.setBrake(0)}
- R.render(gScene,gCam)}
+ if(CMP){const rp=CMP.passes[0];rp.scene=gScene;rp.camera=gCam;gradeP.uniforms.blur.value=0;CMP.render();rp.scene=scene;rp.camera=cam}else R.render(gScene,gCam)}
 
 /* ---------- rivals (NPCs) and the flexible grid ---------- */
 let NET=[];
@@ -1148,14 +1183,14 @@ let orbit=0,last=performance.now();
 const ghostPos={x:0,z:0,h:0};
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const tsec=now/1000;if(phase!='garage')perfTick(dt);shadowTick();
  if(phase=='garage'){garageStep(dt,tsec);return}
- if(phase=='menu'||phase=='title'){if(!T){loadTrack(trackIdx());setupDemo()}if(!DEMO)setupDemo();demoStep(dt,tsec);updRain(dt);SM.update(dt,pScale());FX.update(dt,pScale());R.render(scene,cam);return}
- if(phase=='podium'){stepPodium(dt,tsec);if(phase!='podium'){R.render(scene,cam);return}T.crowdUpdate(tsec,[{x:podG.position.x,z:podG.position.z}],dt);updRain(dt);SM.update(dt,pScale());FX.update(dt,pScale());updSnd(P,[],1);R.render(scene,cam);return}
- if(RP.on){tunnelLight(dt);replayStep(dt);updCrews(RP.play?dt*RP.speed:0,tsec,RPOS);pitHudFrame(dt);if(RP.play)RPOS.forEach(c=>emitCar(c,dt*RP.speed,false));updRain(dt);SM.update(dt*(RP.play?RP.speed:0),pScale());FX.update(dt*(RP.play?RP.speed:0),pScale());R.render(scene,cam);return}
+ if(phase=='menu'||phase=='title'){if(!T){loadTrack(trackIdx());setupDemo()}if(!DEMO)setupDemo();demoStep(dt,tsec);updRain(dt);SM.update(dt,pScale());FX.update(dt,pScale());rend(tsec,0);return}
+ if(phase=='podium'){stepPodium(dt,tsec);if(phase!='podium'){rend(tsec,0);return}T.crowdUpdate(tsec,[{x:podG.position.x,z:podG.position.z}],dt);updRain(dt);SM.update(dt,pScale());FX.update(dt,pScale());updSnd(P,[],1);rend(tsec,0);return}
+ if(RP.on){tunnelLight(dt);replayStep(dt);updCrews(RP.play?dt*RP.speed:0,tsec,RPOS);pitHudFrame(dt);if(RP.play)RPOS.forEach(c=>emitCar(c,dt*RP.speed,false));updRain(dt);SM.update(dt*(RP.play?RP.speed:0),pScale());FX.update(dt*(RP.play?RP.speed:0),pScale());rend(tsec,0);return}
  if(phase=='intro'){introT+=dt;const k=clamp(introT/6,0,1),e=k*k*(3-2*k),cs=-95+e*110,s0=T.s0||0,cp=posFromS(s0+cs,T.sprint?5-e*2:14-e*8),lk=posFromS(s0-34+e*30,0);
   cam.position.set(cp.x,T.sprint?8.5-e*5:20-e*16,cp.z);cam.lookAt(lk.x,.8,lk.z);cam.fov=55;cam.updateProjectionMatrix();sunFollow(lk);
   CARS.forEach(c=>placeCar(c,c.x,c.z,c.h,0,0,0,0));updCrews(dt,tsec);
   if(introT>=6){phase='lights';$('intro').classList.remove('show');$('hud').dataset.m='';$('lights').style.display='flex';camInit=false;say('rc','Formation lap complete. Cars on the grid.',1)}
-  T.crowdUpdate(tsec,CARS,dt);updRain(dt);SM.update(dt,pScale());R.render(scene,cam);return}
+  T.crowdUpdate(tsec,CARS,dt);updRain(dt);SM.update(dt,pScale());rend(tsec,0);return}
  if(!paused){
   const sub=3,h=dt/sub;
   for(let s=0;s<sub;s++){
@@ -1181,7 +1216,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
    if(!solo()&&!P.pit&&!P.boxReq&&P.lap<S.laps){if(P.wear>.55&&wearWarn<1){wearWarn=1;say('eng',`Tyres are going off. Box this lap is an option, press B. ${COMP[P.next].n}s ready.`,2)}
     else if(P.wear>.85&&wearWarn<2){wearWarn=2;say('eng','Tyres are gone! Box, box, box!',3)}}}
   if(P.dummy){specCam(dt,tsec);specFrame(dt,tsec)}else{if(!pitCam(dt))camFollow(P,camMode==3?3:camMode,dt);sunFollow(P);updHUD(dt);tutFrame(dt)}updCrews(paused?0:dt,tsec);pitHudFrame(dt)}
- tunnelLight(dt);const crowdSrc=P.dummy&&SPEC.cheerT>0?CARS.concat([curSeat()]):CARS;const ex=T.crowdUpdate(tsec,crowdSrc,dt);updSnd(P.dummy?{x:cam.position.x,z:cam.position.z,h:0,v:0}:P,CARS,ex);updRain(dt);if(P.dummy&&!paused)renderBigScreen();SM.update(paused?0:dt,pScale());FX.update(paused?0:dt,pScale());R.render(scene,cam)}
+ tunnelLight(dt);const crowdSrc=P.dummy&&SPEC.cheerT>0?CARS.concat([curSeat()]):CARS;const ex=T.crowdUpdate(tsec,crowdSrc,dt);updSnd(P.dummy?{x:cam.position.x,z:cam.position.z,h:0,v:0}:P,CARS,ex);updRain(dt);if(P.dummy&&!paused)renderBigScreen();SM.update(paused?0:dt,pScale());FX.update(paused?0:dt,pScale());rend(tsec,(!P||P.dummy||paused||camMode==3||pitCamOn)?0:P.v)}
 requestAnimationFrame(loop);
 window.claude?.hot?.snapshot?.(()=>({S}));
 })();

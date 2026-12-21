@@ -4,6 +4,13 @@ An original 3D open-wheel racing game that runs in your web browser. No install 
 
 All teams, drivers, circuits, sponsors and music are made up for this game.
 
+## Visuals
+
+- Cinematic look on Medium/High: bloom, colour grading, vignette, lens fringe, film grain and speed blur
+- Shader sky with sun glow and drifting clouds, ridged mountains with snow caps, layered trees
+- Detailed asphalt, mown grass and kerb textures; carbon-fibre parts, lettered tyres and spoked wheels
+- Rounded crowd and pit-crew figures with helmets and visors
+
 ## Pit stops
 
 - 17-person animated pit crew per team: jacks, wheel guns with sparks, tyre carriers, release sign
