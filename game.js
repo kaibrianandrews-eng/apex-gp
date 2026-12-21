@@ -902,20 +902,50 @@ function teamFromCfg(cfg,name){cfg=cfg&&typeof cfg=='object'?cfg:{};if(!cfg.k){c
  c.c=col(cfg.c,'#ff3b30');c.a=col(cfg.a,'#111111');c.h=col(cfg.h,'#ffd400');c.rim=col(cfg.rim,'#222222');c.glow=cfg.glow==='off'?'off':col(cfg.glow,'off');
  Object.keys(CFGK).forEach(k=>{if(CFGK[k].includes(cfg[k]))c[k]=cfg[k]});Object.keys(NUMK).forEach(k=>{const n=Number(cfg[k]);if(isFinite(n))c[k]=clamp(Math.round(n),NUMK[k][0],NUMK[k][1])});c.wheels=+cfg.wheels==6?6:4;c.name=cleanName(cfg.name);
  return{n:c.name,c:hx(c.c),a:hx(c.a),d:name,num:c.num,sp:c.sp,sp2:c.sp2,custom:c}}
-async function mpApi(){if(MP.api!==undefined)return MP.api;try{MP.api=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){MP.api=null}return MP.api}
+function loadPeerJS(){return new Promise(res=>{if(window.Peer)return res(true);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>res(!!window.Peer);sc.onerror=()=>res(false);document.head.appendChild(sc)})}
+function p2pJoin(name,host){return new Promise((resolve,reject)=>{
+ const me={id:null,presence:{},t:Date.now()},peersMap=new Map(),subs=[],conns=new Map();let hostConn=null,closed=false,done=false;
+ const list=()=>{const arr=[{peer:me.id,sameTab:true,isMe:true,guest:false,kind:'viewer',by:null,presence:Object.freeze(Object.assign({},me.presence)),updatedAt:me.t}];peersMap.forEach((v,k)=>{if(k!==me.id)arr.push({peer:k,sameTab:false,isMe:false,guest:false,kind:'viewer',by:null,presence:Object.freeze(v.presence),updatedAt:v.t})});return arr};
+ const fire=()=>{const peers=list();subs.forEach(f=>{try{f({peers,joined:[],left:[],updated:[]})}catch(e){}})};
+ const snapshot=()=>{const o={};o[me.id]=me.presence;peersMap.forEach((v,k)=>o[k]=v.presence);return o};
+ let bQ=false,bT=0;const schedB=()=>{if(bQ)return;bQ=true;setTimeout(()=>{bQ=false;bT=Date.now();const msg={t:'s',ps:snapshot()};conns.forEach(c=>{try{if(c.open)c.send(msg)}catch(e){}})},Math.max(0,50-(Date.now()-bT)))};
+ let sQ=false,sT=0;const schedS=()=>{if(sQ)return;sQ=true;setTimeout(()=>{sQ=false;sT=Date.now();try{if(hostConn&&hostConn.open)hostConn.send({t:'p',p:me.presence})}catch(e){}},Math.max(0,60-(Date.now()-sT)))};
+ const peer=host?new window.Peer(name):new window.Peer();
+ const api={name,kind:'p2p',presence:async patch=>{for(const k in patch){if(patch[k]===null)delete me.presence[k];else me.presence[k]=patch[k]}me.t=Date.now();host?schedB():schedS();fire()},
+  onPeers:f=>{subs.push(f);setTimeout(fire,0);return()=>{}},peers:list,connected:()=>!closed,leave:async()=>{closed=true;try{peer.destroy()}catch(e){}},on:()=>()=>{},emit:async()=>{}};
+ const fail=code=>{if(done)return;done=true;try{peer.destroy()}catch(e){}reject({code})};
+ const to=setTimeout(()=>fail(host?'network':'not_found'),12000);
+ peer.on('open',id=>{me.id=id;if(host){clearTimeout(to);done=true;resolve(api);return}
+  hostConn=peer.connect(name,{reliable:true});
+  hostConn.on('open',()=>{clearTimeout(to);done=true;resolve(api);hostConn.send({t:'p',p:me.presence})});
+  hostConn.on('data',m=>{if(!m||m.t!='s'||!m.ps||typeof m.ps!='object')return;const now=Date.now(),keep=new Set();
+   for(const k in m.ps){if(k===me.id)continue;keep.add(k);const old=peersMap.get(k),pj=m.ps[k];if(!pj||typeof pj!='object')continue;if(!old||JSON.stringify(old.presence)!==JSON.stringify(pj))peersMap.set(k,{presence:pj,t:now})}
+   [...peersMap.keys()].forEach(k=>{if(!keep.has(k))peersMap.delete(k)});fire()});
+  hostConn.on('close',()=>{peersMap.clear();fire()})});
+ if(host)peer.on('connection',c=>{c.on('open',()=>{conns.set(c.peer,c);schedB()});
+  c.on('data',m=>{if(!m||m.t!='p'||!m.p||typeof m.p!='object')return;if(JSON.stringify(m.p).length>6000)return;peersMap.set(c.peer,{presence:m.p,t:Date.now()});fire();schedB()});
+  c.on('close',()=>{conns.delete(c.peer);peersMap.delete(c.peer);fire();schedB()})});
+ peer.on('error',e=>{const t=e&&e.type;if(!done)fail(t=='unavailable-id'?'taken':t=='peer-unavailable'?'not_found':'network')});
+ peer.on('disconnected',()=>{if(!closed)try{peer.reconnect()}catch(e){}})})}
+async function mpApi(){if(MP.api)return MP.api;let r=null;
+ try{if(window.claude&&window.claude.use)r=await window.claude.use('room')}catch(e){r=null}
+ if(r){MP.via='Claude live room';MP.api={join:n=>r.join(n)}}
+ else if(await loadPeerJS()){MP.via='peer-to-peer';MP.api={join:(n,h)=>p2pJoin(n,h)}}
+ else MP.api=null;return MP.api}
 function mpStatus(t,bad){const el=$('mpStatus');el.textContent=t;el.classList.toggle('bad',!!bad)}
 function mpName(){const v=cleanName($('mpName').value);S.mpName=v;save();return v}
 function mpShow(view){$('menu').style.display='none';$('mp').style.display='flex';$('mpStart').style.display=view=='start'?'':'none';$('mpLobby').style.display=view=='lobby'?'':'none'}
 $('mpBtn').onclick=()=>{initSnd();$('mpName').value=S.mpName||'';mpShow(MP.room?'lobby':'start');if(MP.room)renderLobby();mpStatus('')};
 $('mpBack').onclick=()=>{$('mp').style.display='none';$('menu').style.display='flex'};
 $('mpCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
-async function mpJoin(code,host){const api=await mpApi();if(!api){mpStatus('Online play is not available in this view. Open the game from its link while signed in, and make sure it has been shared with your friends.',1);return}
+async function mpJoin(code,host){const api=await mpApi();if(!api){mpStatus('Online play could not start here: the connection library did not load. Check your internet connection and try again.',1);return}
  mpStatus(host?'Creating room…':'Joining room '+code+'…');
- try{const r=await api.join('apexgp-'+code);MP.room=r;MP.code=code;MP.host=host;MP.lobby=host?{id:0,state:'lobby',trk:MP.settings.trk,laps:MP.settings.laps,wx:MP.settings.wx,npcs:MP.npcs,order:[],cd:7000}:null;MP.joinedRid=-1;MP.hostPeer=null;
+ try{const r=await api.join('apexgp-'+code,host);MP.room=r;MP.code=code;MP.host=host;MP.lobby=host?{id:0,state:'lobby',trk:MP.settings.trk,laps:MP.settings.laps,wx:MP.settings.wx,npcs:MP.npcs,order:[],cd:7000}:null;MP.joinedRid=-1;MP.hostPeer=null;
   r.onPeers(ch=>mpPeers(ch),e=>{mpStatus('Connection lost: '+e.code,1)});
   await r.presence({v:1,n:mpName(),car:carCfg(),host:host?1:0,code,lobby:host?MP.lobby:null,st:null,npc:null});
-  mpShow('lobby');renderLobby();if(!host)setTimeout(()=>{if(MP.room===r&&!MP.hostPeer)mpStatus('Nobody is hosting room '+code+' right now. Check the code, or wait for the host to open the game.',1)},6000)}
- catch(e){mpStatus('Could not join: '+(e&&e.code||'error'),1);MP.room=null}}
+  mpShow('lobby');renderLobby();mpStatus('Connected ('+MP.via+').');if(!host)setTimeout(()=>{if(MP.room===r&&!MP.hostPeer)mpStatus('Nobody is hosting room '+code+' right now. Check the code, or wait for the host to open the game.',1)},6000)}
+ catch(e){const c=e&&e.code;MP.room=null;if(c=='taken'&&host)return mpJoin(String(Math.floor(100000+Math.random()*900000)),true);
+  mpStatus(c=='not_found'?'No room found with code '+code+'. Check the code, and make sure the host has the room open.':c=='network'?'Could not reach the multiplayer server. Check your internet connection and try again.':'Could not join: '+(c||'error'),1)}}
 $('mpCreate').onclick=()=>mpJoin(String(Math.floor(100000+Math.random()*900000)),true);
 $('mpJoin').onclick=()=>{const c=$('mpCode').value;if(!/^\d{6}$/.test(c)){mpStatus('Type the 6-digit room code',1);return}mpJoin(c,false)};
 async function mpLeave(){const r=MP.room;MP.room=null;MP.host=false;MP.byPeer=new Map();MP.lobby=null;MP.hostPeer=null;if(r)try{await r.leave()}catch(e){}if(S.mode=='mp'){S.mode='gp';save()}}
@@ -950,14 +980,14 @@ function mpStartRace(lb,at){MP.lobby=lb;MP.joinedRid=lb.id;MP.startAt=at;MP.trk=
 function mpToLobby(){speechStop();phase='menu';RP.on=false;if(podG){scene.remove(podG);podG=null}['hud','touch','pause','res','rbar','podium'].forEach(id=>$(id).style.display='none');CARS.forEach(c=>c.g.visible=true);
  if(MP.host&&MP.lobby){MP.lobby.state='lobby';hostPush()}if(MP.room)MP.room.presence({st:null,npc:null}).catch(()=>{});if(music&&S.music)music.play('menu',.5);setupDemo();mpShow(MP.room?'lobby':'start');renderLobby()}
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
-function mpFrame(dt){const now=performance.now();
+function mpFrame(dt){const now=performance.now(),wall=Date.now();
  // remote cars and host's NPCs
  const hp=hostPres(),hn=hp&&hp.presence.npc;
  for(const c of NET){let st=null,t=0;
   if(c.net=='net'){const pr=MP.byPeer.get(c.peer);if(!pr){c.g.visible=false;continue}const a=pr.presence.st;if(Array.isArray(a)&&a[0]===MP.joinedRid)st={s:+a[1],lat:+a[2],dh:+a[3],v:+a[4],fin:+a[5],fl:a[6]|0,ty:a[7]|0};t=pr.updatedAt}
   else if(Array.isArray(hn)&&Array.isArray(hn[c.npcIdx])){const a=hn[c.npcIdx];st={s:+a[0],lat:+a[1],dh:0,v:+a[2],fin:+a[3],fl:a[4]|0,ty:a[5]|0};t=hp.updatedAt}
   if(st&&[st.s,st.lat,st.v].every(isFinite)){if(!c.tgt||c.tgt.t!==t)c.tgt=Object.assign(st,{t})}
-  c.s+=c.v*dt;if(c.tgt){const g=c.tgt,pred=g.s+g.v*(now-g.t)/1000,err=pred-c.s;if(Math.abs(err)>80)c.s=pred;else c.s+=err*Math.min(1,dt*4);
+  c.s+=c.v*dt;if(c.tgt){const g=c.tgt,pred=g.s+g.v*clamp((wall-g.t)/1000,0,1.5),err=pred-c.s;if(Math.abs(err)>80)c.s=pred;else c.s+=err*Math.min(1,dt*4);
    c.lat+=(clamp(g.lat,-HW-10,HW+10)-c.lat)*Math.min(1,dt*6);c.v+=(g.v-c.v)*Math.min(1,dt*4);c.dh+=(clamp(g.dh,-1,1)-c.dh)*Math.min(1,dt*6);c.fin=g.fin||0;c.drs=!!(g.fl&1);c.pit=g.fl&2?{st:'x'}:null;c.tyre='SMHW'[clamp(g.ty,0,3)]}
   const q=posFromS(c.s,c.lat);c.x=q.x;c.z=q.z;c.h=q.h+c.dh;placeCar(c,c.x,c.z,c.h,c.v,0,dt,c.drs);if(c.tag&&!c.tag.parent)c.g.add(c.tag);c.g.userData.setCompound(COMP[c.tyre].col);
   // bump into other cars (only your own car moves)

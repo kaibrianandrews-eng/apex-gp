@@ -35,7 +35,9 @@ To run it on your own computer, download the files and open `index.html` in a br
 
 ## Online multiplayer
 
-The 6-digit room-code multiplayer uses Claude's live room connection, so it only works when the game is opened as a Claude artifact. In the GitHub version everything else works, but online play shows as unavailable.
+Choose **Online multiplayer**, create a room and share the 6-digit code; friends pick **Join** and type it. The host picks the circuit, laps, weather and NPC drivers, then starts the race for everyone.
+
+On GitHub Pages the game connects players directly, peer to peer (via the free PeerJS service), so it works in any modern browser with no sign-in. Some strict school or office networks block peer-to-peer connections.
 
 ## Files
 
