@@ -4,6 +4,17 @@ An original 3D open-wheel racing game that runs in your web browser. No install 
 
 All teams, drivers, circuits, sponsors and music are made up for this game.
 
+## Pit stops
+
+- 17-person animated pit crew per team: jacks, wheel guns with sparks, tyre carriers, release sign
+- Pit camera, live pit stop timer and "fastest stop" award; the crew also shows up in replays
+- Faster stops (about 1.6 to 2.2 seconds) and a 100 km/h pit limiter
+
+## Graphics
+
+- Auto, Low, Medium and High graphics settings (Auto picks Low on phones)
+- The game lowers its resolution automatically if frames slow down, so it stays smooth
+
 ## Play
 
 If GitHub Pages is turned on for this repository, the game is at:

@@ -38,11 +38,12 @@ function liveryTex(t){const c=document.createElement('canvas');c.width=1024;c.he
  const t2=new THREE.CanvasTexture(c);t2.encoding=THREE.sRGBEncoding;t2.anisotropy=8;return t2}
 function numTex(n,fg){const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.fillStyle=fg;g.font='italic 800 54px "Barlow Condensed",sans-serif';g.textAlign='center';g.fillText(String(n),64,54);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 
+const PMAT=o=>{if(A.GQ===0){o=Object.assign({},o);['clearcoat','clearcoatRoughness','sheen','transmission','reflectivity'].forEach(k=>delete o[k]);return new THREE.MeshStandardMaterial(o)}return new THREE.MeshPhysicalMaterial(o)};
 A.makeCar=function(t,opt){opt=opt||{};
  const car=new THREE.Group();car.rotation.order='YXZ';const body=new THREE.Group();car.add(body);
  const CU=t.custom||{},FIN={gloss:{metalness:.35,roughness:.32,clearcoat:1,clearcoatRoughness:.08},matte:{metalness:.05,roughness:.78,clearcoat:0},metallic:{metalness:.8,roughness:.25,clearcoat:.6,clearcoatRoughness:.15},chrome:{metalness:1,roughness:.07,clearcoat:1,clearcoatRoughness:.02}};
- const paint=new THREE.MeshPhysicalMaterial(Object.assign({map:liveryTex(t)},FIN[CU.finish]||FIN.gloss));
- const acc=new THREE.MeshPhysicalMaterial({color:t.a,metalness:.3,roughness:.35,clearcoat:.8});
+ const paint=PMAT(Object.assign({map:liveryTex(t)},FIN[CU.finish]||FIN.gloss));
+ const acc=PMAT({color:t.a,metalness:.3,roughness:.35,clearcoat:.8});
  const carb=new THREE.MeshStandardMaterial({color:0x121317,metalness:.45,roughness:.42});
  const blk=new THREE.MeshStandardMaterial({color:0x050506,roughness:.8});
  const tyreM=new THREE.MeshStandardMaterial({color:0x171717,roughness:.86});
@@ -65,7 +66,7 @@ A.makeCar=function(t,opt){opt=opt||{};
  // cockpit opening, helmet, visor
  const ck=add(inl,blk,.28,.775,0,false);ck.rotation.x=-Math.PI/2;ck.scale.set(.5,.27,1);
  const head=new THREE.Group();head.position.set(.2,.87,0);body.add(head);
- const hm=new THREE.Mesh(cg('helm',()=>new THREE.SphereGeometry(.165,18,14)),new THREE.MeshPhysicalMaterial({color:CU.h||t.a,metalness:.4,roughness:.25,clearcoat:1}));hm.castShadow=true;head.add(hm);
+ const hm=new THREE.Mesh(cg('helm',()=>new THREE.SphereGeometry(.165,18,14)),PMAT({color:CU.h||t.a,metalness:.4,roughness:.25,clearcoat:1}));hm.castShadow=true;head.add(hm);
  head.add(new THREE.Mesh(cg('vis',()=>new THREE.SphereGeometry(.168,18,8,-.9,1.8,1.2,.45)),new THREE.MeshStandardMaterial({color:0x0b0b10,metalness:.9,roughness:.1})));
  // halo
  const haloM=CU.halo=='accent'?acc:CU.halo=='body'?paint:carb;

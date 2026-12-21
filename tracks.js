@@ -305,6 +305,8 @@ A.buildTrack=function(def,scene,opt){opt=opt||{};if(def.sprint)return A.buildSpr
    let ni=0,nd=1e9;for(let i=0;i<N;i+=2){const d=Math.hypot(x-PX[i],z-PZ[i]);if(d<nd){nd=d;ni=i}}
    stands.push({x,z,from:people.length,to:people.length,seat:{x,y:121.3,z,lx:PX[ni],lz:PZ[ni],name:'☁ Sky Seat · 120 m up in the middle of the circuit',vip:1,free:1,sky:1,s:ni*ds}})}}
  let crowd=null;
+ const Q=opt.q==null?2:opt.q;if(Q<2&&people.length){const keep=Q?.72:.42;for(let k=people.length-1;k>=0;k--)if(Math.random()>keep)people.splice(k,1)}
+ let cfr=0;
  if(people.length){const n=people.length;
   const bg=new THREE.BoxGeometry(.44,.62,.3);bg.translate(0,.31,0);const hg=new THREE.SphereGeometry(.13,6,5);hg.translate(0,.77,0);disp.push(bg,hg);
   const bm=mLam({}),hm=mLam({});const body=new THREE.InstancedMesh(bg,bm,n),head=new THREE.InstancedMesh(hg,hm,n);
@@ -315,8 +317,9 @@ A.buildTrack=function(def,scene,opt){opt=opt||{};if(def.sprint)return A.buildSpr
   crowd={body,head,base,ph,si,n}}
  const exc=new Float32Array(stands.length);
  function crowdUpdate(t,cars,dt){for(const tb of turbines)tb.rot.rotation.x=t*tb.sp;if(skyPod){skyPod.rotation.y=t*.04;skyBeacon.color.setHex(((t*1.2)|0)%2?0xff2020:0x400000)}{const r=Math.max(mxx-mnx,mxz-mnz)*.42+120,a=t*.018;blimp.position.set(cx+Math.cos(a)*r,170+Math.sin(t*.2)*6,cz+Math.sin(a)*r);blimp.rotation.y=-a-Math.PI/2;blimp.rotation.z=Math.sin(t*.3)*.03}for(const f of flags){f.g.rotation.y=Math.sin(t*f.sp+f.ph)*f.amp;f.g.rotation.z=Math.sin(t*f.sp*.7+f.ph)*.15}
-  if(!crowd)return 0;let mx=0;
+  if(!crowd)return 0;let mx=0;const skip=Q==0?(cfr++%3):Q==1?(cfr++%2):0;
   stands.forEach((s,k)=>{let d=1e9;for(const c of cars){const q=Math.hypot(c.x-s.x,c.z-s.z);if(q<d)d=q}const e=Math.max(0,1-d/170);exc[k]+=(e-exc[k])*Math.min(1,dt*3);if(exc[k]>mx)mx=exc[k]});
+  if(skip){stands.forEach((s,k)=>{if(exc[k]>mx)mx=exc[k]});return mx}
   const a1=crowd.body.instanceMatrix.array,a2=crowd.head.instanceMatrix.array;
   for(let k=0;k<crowd.n;k++){const e=exc[crowd.si[k]],y=crowd.base[k]+Math.max(0,Math.sin(t*(7+e*4)+crowd.ph[k]))*(.03+e*.32);a1[k*16+13]=y;a2[k*16+13]=y}
   crowd.body.instanceMatrix.needsUpdate=true;crowd.head.instanceMatrix.needsUpdate=true;return mx}
@@ -378,7 +381,7 @@ A.buildTrack=function(def,scene,opt){opt=opt||{};if(def.sprint)return A.buildSpr
  let lake=null;
  if(th.lake){for(const [x,z] of [[mxx+420,cz],[mnx-420,cz],[cx,mxz+420],[cx,mnz-420]]){if(clearAll(x,z,330)){lake=[x,z,300];break}}
   if(lake){const lm=add(new THREE.Mesh(new THREE.CircleGeometry(lake[2],48),mStd({color:0x2d6f9e,roughness:.06,metalness:.3})));lm.rotation.x=-Math.PI/2;lm.position.set(lake[0],-.02,lake[1]);disp.push(lm.geometry)}}
- if(th.trees){const kind=th.trees,want=th.treeN?th.treeN:kind==6?900:kind==5?1400:kind==3?420:950,pts=[];
+ if(th.trees){const kind=th.trees,want=Math.round((th.treeN?th.treeN:kind==6?900:kind==5?1400:kind==3?420:950)*((opt.q==null?2:opt.q)==0?.45:(opt.q==1?.75:1))),pts=[];
   for(let a=0;a<4200&&pts.length<want;a++){const x=mnx-350+Math.random()*(mxx-mnx+700),z=mnz-350+Math.random()*(mxz-mnz+700);if(th.sea&&z<seaZ+80)continue;
    if(lake&&Math.hypot(x-lake[0],z-lake[1])<lake[2]+15)continue;if(skyPos&&Math.hypot(x-skyPos[0],z-skyPos[1])<24)continue;if(clearAll(x,z,kind==5?32:36))pts.push([x,z,(kind==5?9:6)+Math.random()*(kind==5?14:10)])}
   const tg=new THREE.CylinderGeometry(.3,.45,1,6),fg=kind==2||kind==5||kind==6?new THREE.SphereGeometry(1,8,6):kind==3?new THREE.CylinderGeometry(.42,.42,1,7):new THREE.ConeGeometry(1,1,7);disp.push(tg,fg);
@@ -417,7 +420,7 @@ A.buildTrack=function(def,scene,opt){opt=opt||{};if(def.sprint)return A.buildSpr
  if(th.city){const win=T_(ctex(64,128,(g,w,h)=>{g.fillStyle='#0c0f18';g.fillRect(0,0,w,h);for(let y=4;y<h;y+=10)for(let x=4;x<w;x+=10){if(Math.random()<.55){g.fillStyle=Math.random()<.7?'#ffd89a':'#9fd0ff';g.fillRect(x,y,6,6)}}}));
   const bgm=new THREE.BoxGeometry(1,1,1);bgm.translate(0,.5,0);disp.push(bgm);
   const bmat=mLam({map:win,emissive:0xffffff,emissiveMap:win,emissiveIntensity:.9});
-  const pts=[];for(let a=0;a<4000&&pts.length<340;a++){const x=mnx-700+Math.random()*(mxx-mnx+1400),z=mnz-700+Math.random()*(mxz-mnz+1400);if(th.sea&&z<seaZ+60)continue;if(skyPos&&Math.hypot(x-skyPos[0],z-skyPos[1])<40)continue;if(clearAll(x,z,70))pts.push([x,z,20+Math.random()*Math.random()*170,18+Math.random()*30,18+Math.random()*30])}
+  const pts=[];for(let a=0;a<4000&&pts.length<((opt.q==null?2:opt.q)==0?150:340);a++){const x=mnx-700+Math.random()*(mxx-mnx+1400),z=mnz-700+Math.random()*(mxz-mnz+1400);if(th.sea&&z<seaZ+60)continue;if(skyPos&&Math.hypot(x-skyPos[0],z-skyPos[1])<40)continue;if(clearAll(x,z,70))pts.push([x,z,20+Math.random()*Math.random()*170,18+Math.random()*30,18+Math.random()*30])}
   const im=new THREE.InstancedMesh(bgm,bmat,pts.length),m=new THREE.Matrix4(),q=new THREE.Quaternion();
   pts.forEach((p,i)=>{m.compose(new THREE.Vector3(p[0],0,p[1]),q,new THREE.Vector3(p[3],p[2],p[4]));im.setMatrixAt(i,m)});add(im);
   // floodlight poles

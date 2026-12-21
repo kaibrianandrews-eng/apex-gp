@@ -60,6 +60,19 @@ button{font-family:inherit;cursor:pointer}button:focus-visible{outline:3px solid
 #lights i{width:44px;height:44px;border-radius:50%;background:#2a0000;border:3px solid #111;box-shadow:inset 0 0 6px #000}
 #lights i.on{background:radial-gradient(circle at 40% 35%,#ff8a7a,#e10600 55%,#7a0000);box-shadow:0 0 22px #ff2200}
 #msg{position:absolute;top:30%;width:100%;text-align:center;font:italic 800 clamp(34px,8vw,76px)/1 "Barlow Condensed";text-shadow:0 4px 20px #000;opacity:0;transition:opacity .3s}
+#pitHud{position:absolute;left:50%;top:10px;transform:translate(-50%,-12px) scale(.92);opacity:0;transition:.25s;pointer-events:none;background:linear-gradient(180deg,rgba(10,11,16,.88),rgba(10,11,16,.72));border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:12px;padding:10px 22px 12px;text-align:center;min-width:220px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#pitHud.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#pitHud .ph-t{font:800 13px Barlow;letter-spacing:.3em;color:var(--accent)}
+#pitHud .ph-time{font:800 46px "Barlow Condensed";line-height:1;font-variant-numeric:tabular-nums}#pitHud .ph-time small{font-size:22px;opacity:.7}
+#pitHud .ph-car{display:grid;grid-template-columns:14px 34px 14px;grid-template-rows:20px 20px;gap:4px 6px;justify-content:center;margin:8px auto 6px;position:relative}
+#pitHud .ph-car b{grid-column:2;grid-row:1/3;background:#2a2d35;border-radius:10px 10px 6px 6px}
+#pitHud .ph-car i{background:#555;border-radius:3px;transition:background .12s,transform .12s}
+#pitHud .ph-car i:nth-child(1){grid-column:1;grid-row:1}#pitHud .ph-car i:nth-child(2){grid-column:3;grid-row:1}#pitHud .ph-car i:nth-child(4){grid-column:1;grid-row:2}#pitHud .ph-car i:nth-child(5){grid-column:3;grid-row:2}
+#pitHud .ph-car i.off{background:transparent;outline:1px dashed #888}#pitHud .ph-car i.on{background:#21d45b;transform:scale(1.15)}
+#pitHud .ph-msg{font:700 15px Barlow;letter-spacing:.06em;text-transform:uppercase}
+#pitHud .ph-bar{height:4px;background:rgba(255,255,255,.12);border-radius:2px;margin-top:7px;overflow:hidden}#pitHud .ph-bar span{display:block;height:100%;width:0;background:var(--accent)}
+#pitHud.go{border-top-color:#21d45b}#pitHud.go .ph-msg{color:#21d45b}#pitHud.best .ph-t{color:#c04dff}
+@media(max-width:700px),(max-height:500px){#pitHud{top:6px;padding:4px 12px 6px;min-width:150px;border-radius:9px}#pitHud .ph-t{font-size:10px}#pitHud .ph-time{font-size:26px}#pitHud .ph-time small{font-size:14px}#pitHud .ph-car{grid-template-columns:8px 20px 8px;grid-template-rows:10px 10px;gap:2px 4px;margin:4px auto 3px}#pitHud .ph-msg{font-size:11px}#pitHud .ph-bar{margin-top:4px;height:3px}}
 #warn{position:absolute;top:46%;width:100%;text-align:center;font:700 22px "Barlow Condensed";color:var(--accent);text-shadow:0 2px 8px #000}
 #help{position:absolute;left:12px;bottom:12px;font:600 13px "Barlow Condensed";opacity:.8;padding:6px 10px;max-width:calc(100% - 290px)}
 body.tt #tower,body.tt #boxBtn,body.tt #pos b{display:none}body.sprint #boxBtn,body.sprint #secs{display:none}
@@ -104,6 +117,7 @@ body.tt #tower,body.tt #boxBtn,body.tt #pos b{display:none}body.sprint #boxBtn,b
   <div id="lights" class="box"><i></i><i></i><i></i><i></i><i></i></div>
   <div id="msg"></div>
   <div id="warn"></div>
+  <div id="pitHud"><div class="ph-t">PIT STOP</div><div class="ph-time">0.0<small>s</small></div><div class="ph-car"><i></i><i></i><b></b><i></i><i></i></div><div class="ph-msg">Hold the brakes</div><div class="ph-bar"><span></span></div></div>
   <div id="radio"></div>
   <div id="hudBtns"><button class="fsBtn" aria-label="Full screen">⛶</button><button id="pauseBtn" aria-label="Pause">❚❚</button></div>
   <div id="dash" class="box">
@@ -147,8 +161,8 @@ body.tt #tower,body.tt #boxBtn,body.tt #pos b{display:none}body.sprint #boxBtn,b
 #teamName{font:600 14px Barlow;opacity:.8;margin:-8px 0 14px}
 .go{width:100%;font:italic 800 28px "Barlow Condensed";background:var(--red);color:#fff;border:0;border-radius:6px;padding:12px}
 .go:hover{filter:brightness(1.15)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.three{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 18px}.three .opt{padding:9px 11px}
-@media(max-width:560px){.three{grid-template-columns:1fr}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.three{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:0 18px}.three .opt{padding:9px 11px}
+@media(max-width:900px){.three{grid-template-columns:repeat(2,auto)}}@media(max-width:560px){.three{grid-template-columns:1fr}}
 #res table{width:100%;border-collapse:collapse;font:600 17px "Barlow Condensed"}
 #res td{padding:7px 8px;border-bottom:1px solid var(--line)}#res td:last-child{text-align:right}
 #res td em{display:inline-block;width:4px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:2px}
@@ -299,6 +313,7 @@ body.spec #spec{display:block}body.spec #dash,body.spec #times,body.spec #help,b
         <div><h3>Weather</h3><div class="row" id="weatherRow"></div></div>
         <div><h3>Radio</h3><div class="row" id="voiceRow"></div></div>
         <div><h3>Music</h3><div class="row" id="musicRow"></div></div>
+        <div><h3>Graphics</h3><div class="row" id="gfxRow"></div></div>
       </div>
       <h3 id="teamH">Your team</h3><div class="row" id="livs"></div><div id="teamName"></div><button id="garageBtn">🛠 Build your own car in the Garage</button>
       <div class="two gponly">
@@ -363,10 +378,10 @@ body.spec #spec{display:block}body.spec #dash,body.spec #times,body.spec #help,b
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="tracks.js?v=20261221b"></script>
-<script src="particles.js?v=20261221b"></script>
-<script src="music.js?v=20261221b"></script>
-<script src="cars.js?v=20261221b"></script>
-<script src="game.js?v=20261221b"></script>
+<script src="tracks.js?v=20261221c"></script>
+<script src="particles.js?v=20261221c"></script>
+<script src="music.js?v=20261221c"></script>
+<script src="cars.js?v=20261221c"></script>
+<script src="game.js?v=20261221c"></script>
 </body>
 </html>
