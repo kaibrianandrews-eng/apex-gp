@@ -4,6 +4,15 @@ An original 3D open-wheel racing game that runs in your web browser. No install 
 
 All teams, drivers, circuits, sponsors and music are made up for this game.
 
+## Controllers
+
+Works with the GameSir X5 Lite and any standard gamepad (Xbox, PlayStation, Switch Pro):
+
+- RT or A: gas · LT or B: brake · left stick or D-pad ←→: steer
+- RB: ERS boost · LB: DRS · X: box this lap · Y: camera · D-pad ↑↓: next tyre · Start: pause · Select: sound
+- In menus the D-pad or stick moves the yellow highlight, A selects and B goes back
+- Rumble on crashes, kerbs and wheelspin (on controllers and browsers that support it)
+
 ## Track Builder
 
 - Draw your own circuit: drag corners, tap the road to add one, remove, smooth, resize, undo

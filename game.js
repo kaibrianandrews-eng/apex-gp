@@ -173,6 +173,57 @@ function rend(tsec,spd){if(!postInit){postInit=true;setupPost()}if(T&&T.skyGrp)T
  const want=(A.GQ==2&&spd>0)?clamp((spd-60)/40,0,1)*.035:0;speedBlur+=(want-speedBlur)*.08;gradeP.uniforms.blur.value=speedBlur;gradeP.uniforms.time.value=(performance.now()%10000)/7;
  if(bloomP)bloomP.strength=T&&T.th&&(T.th.stars||T.def.theme=='tunnel')?.6:.32;
  CMP.render()}
+/* ---------- game controllers (GameSir X5 Lite, Xbox, PlayStation, any "standard" gamepad) ---------- */
+const pad={t:0,b:0,l:0,r:0,q:0},PAD={on:false,prev:[],idx:-1,navT:0,navDir:'',lastV:0,rumbleT:0,tyreI:0,name:''};
+const PADHELP='🎮 RT/A gas · LT/B brake · stick steer · RB ERS · LB DRS · X box · Y camera · D-pad ↑↓ tyre · Start pause';
+const KEYHELP=$('help').textContent;
+const fireKey=(code,up)=>dispatchEvent(new KeyboardEvent(up?'keyup':'keydown',{code,bubbles:true}));
+const dz=(v,d)=>Math.abs(v)<d?0:Math.sign(v)*(Math.abs(v)-d)/(1-d);
+function padToast(t){let el=$('padToast');if(!el){el=document.createElement('div');el.id='padToast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3200)}
+addEventListener('gamepadconnected',e=>{PAD.name=e.gamepad.id||'Controller';padToast('🎮 Controller connected'+(/gamesir/i.test(PAD.name)?': GameSir':'')+' · press A to select');});
+addEventListener('gamepaddisconnected',()=>{PAD.on=false;document.body.classList.remove('padnav');for(const k in pad)pad[k]=0;$('help').textContent=KEYHELP;padToast('🎮 Controller disconnected')});
+// which screen is on top decides where the D-pad moves focus
+function navScope(){for(const id of ['tbConfirm','gConfirm','pause','res','mp','garage','tb','tut','menu','podium']){const el=$(id);if(el&&el.getClientRects().length&&getComputedStyle(el).display!='none'&&getComputedStyle(el).visibility!='hidden')return el}return null}
+function navItems(sc){return [...sc.querySelectorAll('button,input,select,[data-k]')].filter(el=>!el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!='hidden'&&!el.closest('[aria-hidden="true"]'))}
+function navMove(dir){const sc=navScope();if(!sc)return;const items=navItems(sc);if(!items.length)return;let cur=document.activeElement;
+ if(!cur||!items.includes(cur)){const st=items.find(el=>el.id=='startBtn')||items.find(el=>el.classList.contains('sel'))||items[0];st.focus();st.scrollIntoView({block:'nearest',inline:'nearest'});return}
+ const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
+ for(const el of items){if(el===cur)continue;const b=el.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;
+  let main,side;if(dir=='l'){if(dx>-4)continue;main=-dx;side=Math.abs(dy)}else if(dir=='r'){if(dx<4)continue;main=dx;side=Math.abs(dy)}else if(dir=='u'){if(dy>-4)continue;main=-dy;side=Math.abs(dx)}else{if(dy<4)continue;main=dy;side=Math.abs(dx)}
+  const sc2=main+side*2.2;if(sc2<bs){bs=sc2;best=el}}
+ if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}}
+function navActivate(){const el=document.activeElement,sc=navScope();if(!sc)return;if(!el||!navItems(sc).includes(el)){navMove('d');return}
+ if(el.tagName=='INPUT'&&el.type!='range'){el.focus();return}el.click()}
+function padRumble(strong,weak,ms){const gp=navigator.getGamepads&&navigator.getGamepads()[PAD.idx];const va=gp&&gp.vibrationActuator;if(!va||!va.playEffect)return;try{va.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak})}catch(e){}}
+function padPoll(dt){const gps=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of gps)if(g&&g.connected){gp=g;break}
+ for(const k in pad)pad[k]=0;if(!gp){PAD.idx=-1;return}PAD.idx=gp.index;
+ const B=i=>gp.buttons[i]?gp.buttons[i].value>.5||gp.buttons[i].pressed:false,V=i=>gp.buttons[i]?gp.buttons[i].value:0,prev=PAD.prev,down=i=>B(i)&&!prev[i];
+ const lx=dz(gp.axes[0]||0,.13),ly=dz(gp.axes[1]||0,.25),any=gp.buttons.some((b,i)=>b&&b.pressed&&i<17)||Math.abs(lx)>.3||Math.abs(ly)>.3;
+ if(any&&!PAD.on){PAD.on=true;document.body.classList.add('padnav');$('help').textContent=PADHELP;$('touch').style.display='none'}
+ const ui=phase=='menu'||phase=='garage'||phase=='trackb'||paused||mpPause||($('res')&&$('res').style.display!='none'&&$('res').style.display!='')||($('mp')&&getComputedStyle($('mp')).display!='none');
+ const anyDown=gp.buttons.some((b,i)=>i<17&&B(i)&&!prev[i]);
+ if(phase=='title'){if(anyDown){titleInput();setTimeout(()=>{if(typeof snd!='undefined'&&snd&&snd.A&&snd.A.state!='running')padToast('🔊 Tap the screen once to turn the sound on')},600)}}
+ if(ui){// D-pad / stick moves focus, A selects, B goes back
+  let dir=B(12)||ly<-.5?'u':B(13)||ly>.5?'d':B(14)||lx<-.5?'l':B(15)||lx>.5?'r':'';
+  if(dir){if(dir!=PAD.navDir){navMove(dir);PAD.navT=.38}else{PAD.navT-=dt;if(PAD.navT<=0){navMove(dir);PAD.navT=.12}}}PAD.navDir=dir;
+  if(down(0))navActivate();
+  if(down(1)||down(9)){if(paused&&(phase=='race'||phase=='lights'))fireKey('Escape');else if(phase=='garage'||phase=='trackb')fireKey('Escape');else if($('mp')&&getComputedStyle($('mp')).display!='none'){const c=$('mpClose')||$('mpBack');c&&c.click()}}
+ }else if(phase=='intro'){if(any)fireKey('Space')}
+ else if(phase=='podium'){if(down(0)||down(9))fireKey('Enter')}
+ else if(RP.on){if(down(0))fireKey(RP.hl?'Enter':'Space');if(down(1)||down(9))fireKey('Escape');if(down(3))fireKey('KeyC')}
+ else{// driving (and watching as a fan: the stick looks around)
+  const st=Math.sign(lx)*Math.pow(Math.abs(lx),1.35);pad.l=Math.max(0,-st,B(14)?1:0);pad.r=Math.max(0,st,B(15)?1:0);
+  pad.t=Math.max(V(7),B(0)?1:0);pad.b=Math.max(V(6),B(1)?1:0);pad.q=B(5)?1:0;
+  if(P&&P.dummy){pad.t=Math.max(pad.t,Math.max(0,-ly));pad.b=Math.max(pad.b,Math.max(0,ly));if(down(4))fireKey('KeyQ');if(down(5))fireKey('KeyE')}
+  else{if(down(4))fireKey('KeyE');if(down(2))fireKey('KeyB');if(down(12)||down(13)){const L=['S','M','H','W'];PAD.tyreI=(L.indexOf(P&&P.next||'M')+(down(12)?1:3))%4;pickTyre(L[PAD.tyreI])}}
+  if(down(3))fireKey('KeyC');if(down(9))fireKey('Escape');if(down(8))fireKey('KeyM');
+  // rumble: crashes, kerbs/grass and wheelspin
+  if(P&&!P.dummy&&phase=='race'&&!paused){const dv=PAD.lastV-P.v;PAD.rumbleT-=dt;
+   if(dv>45*dt&&pad.b<.3&&PAD.lastV>12){padRumble(1,.8,220);PAD.rumbleT=.25}
+   else if(PAD.rumbleT<=0&&T&&typeof P.lat=='number'&&Math.abs(P.lat)>HW-.6&&P.v>8){padRumble(.15,.5,90);PAD.rumbleT=.1}
+   else if(PAD.rumbleT<=0&&P.slip>.25){padRumble(0,.3,80);PAD.rumbleT=.1}}
+  PAD.lastV=P?P.v:0}
+ PAD.prev=gp.buttons.map((b,i)=>B(i))}
 /* ---------- Track Builder ---------- */
 const TB={cv:$('tbCv'),ed:null,sel:-1,view:{x:0,z:-150,s:.5},drag:null,hist:[],val:null,delId:null,dirty:false};
 const TB_SHAPES={classic:['Classic',[[0,0],[360,0],[560,-40],[640,-200],[540,-360],[300,-380],[100,-300],[-100,-380],[-320,-330],[-470,-180],[-460,-50],[-300,0]]],
@@ -434,7 +485,7 @@ function carStats(){const m=carMod(),c=S.car,cl=x=>clamp(Math.round(x),3,100);
 function carFor(t){if(S.custom&&t==S.team)return getCustomCar();if(!carCache[t])carCache[t]=A.makeCar(TEAMS[t]);return carCache[t]}
 let DEMO=false,demoCamT=0,demoCam={m:3,f:0},specEnd=0,SPEC={seat:0,yaw:0,pitch:-.06,manualT:0,zoom:false,view:'seat',cheerT:0,lookT:0,drag:null},bigScr=null,scrFrame=0,paT=0,favT=0;
 let P=null,AI=[],CARS=[],phase='title',raceT=0,lightT=0,outAt=0,camMode=0,paused=false,shake=0,flashT=0,camH=0,lapAnnounced=0;
-const inp={l:0,r:0,t:0,b:0,q:0};
+const inp={l:0,r:0,t:0,b:0,q:0},kin={l:0,r:0,t:0,b:0,q:0};
 let REC={dt:1/30,f:[],acc:0},RP={on:false};
 let FL={t:Infinity,who:''},order=[],orderT=0,commT=0,engT=0,lastPos=0,offTrack=false,offCount=0,drsEnabled=false,wallT=0,wearWarn=0;
 let EV=[],contactT=0;
@@ -496,7 +547,7 @@ addEventListener('keydown',e=>{
  if(P&&P.dummy&&phase!='menu'&&specKey(e,true))return;
  if(phase=='intro'){introT=99;return}
  if(phase=='podium'){if(e.code=='Space'||e.code=='Enter'||e.code=='Escape')endPodium();return}
- if(KM[e.code]){inp[KM[e.code]]=1;e.preventDefault()}
+ if(KM[e.code]){kin[KM[e.code]]=1;e.preventDefault()}
  if(phase=='menu')return;
  if(e.code=='Enter'&&S.mode=='tut'&&TUT[tutK]&&TUT[tutK].info&&phase=='race'&&!paused)tutNext();
  if(e.code=='KeyC')camMode=(camMode+1)%4;if(e.code=='KeyM')sndOn=!sndOn;
@@ -505,11 +556,11 @@ addEventListener('keydown',e=>{
  if(e.code=='Digit4')pickTyre('W');
  if(e.code=='Digit1')pickTyre('S');if(e.code=='Digit2')pickTyre('M');if(e.code=='Digit3')pickTyre('H');
  if((e.code=='Escape'||e.code=='KeyP')&&(phase=='race'||phase=='lights'))setPause(!(S.mode=='mp'?mpPause:paused))});
-addEventListener('keyup',e=>{if(KM[e.code])inp[KM[e.code]]=0;if(e.code=='KeyZ')SPEC.zoom=false});
-addEventListener('blur',()=>{for(const k in inp)inp[k]=0});
+addEventListener('keyup',e=>{if(KM[e.code])kin[KM[e.code]]=0;if(e.code=='KeyZ')SPEC.zoom=false});
+addEventListener('blur',()=>{for(const k in inp)inp[k]=kin[k]=0});
 [['bL','l'],['bR','r'],['bB','b'],['bT','t'],['bQ','q']].forEach(([id,k])=>{const b=$(id);
- b.addEventListener('pointerdown',e=>{inp[k]=1;b.classList.add('dn');try{b.setPointerCapture(e.pointerId)}catch(_){}});
- ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{inp[k]=0;b.classList.remove('dn')}))});
+ b.addEventListener('pointerdown',e=>{kin[k]=1;b.classList.add('dn');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{kin[k]=0;b.classList.remove('dn')}))});
 $('gl').addEventListener('pointerdown',()=>{if(phase=='intro')introT=99});
 addEventListener('pointerdown',()=>{if(phase=='title'){titleInput();return}if(phase=='menu'){initSnd();if(music&&S.music&&music.cur!='menu')music.play('menu',.5)}});
 $('podSkip').onclick=()=>endPodium();
@@ -1321,7 +1372,7 @@ setInterval(rotHint,700);
 /* ---------- main loop ---------- */
 let orbit=0,last=performance.now();
 const ghostPos={x:0,z:0,h:0};
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const tsec=now/1000;if(phase!='garage')perfTick(dt);shadowTick();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const tsec=now/1000;padPoll(dt);for(const k in inp)inp[k]=Math.max(kin[k],pad[k]);if(phase!='garage')perfTick(dt);shadowTick();
  if(phase=='garage'){garageStep(dt,tsec);return}
  if(phase=='trackb')return;
  if(phase=='menu'||phase=='title'){if(!T){loadTrack(trackIdx());setupDemo()}if(!DEMO)setupDemo();demoStep(dt,tsec);updRain(dt);SM.update(dt,pScale());FX.update(dt,pScale());rend(tsec,0);return}
