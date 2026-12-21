@@ -4,6 +4,14 @@ An original 3D open-wheel racing game that runs in your web browser. No install 
 
 All teams, drivers, circuits, sponsors and music are made up for this game.
 
+## Track Builder
+
+- Draw your own circuit: drag corners, tap the road to add one, remove, smooth, resize, undo
+- Pick the scenery, start from a shape or roll a random layout
+- Checks for tight corners and crossings; race it in any mode except the championship
+- Hosts can race their own tracks online: the layout is sent to everyone in the room
+- Delete tracks you no longer want
+
 ## Visuals
 
 - Cinematic look on Medium/High: bloom, colour grading, vignette, lens fringe, film grain and speed blur
