@@ -1,0 +1,49 @@
+# Apex GP
+
+An original 3D open-wheel racing game that runs in your web browser. No install needed: open `index.html` (or the GitHub Pages link) and play.
+
+All teams, drivers, circuits, sponsors and music are made up for this game.
+
+## Play
+
+If GitHub Pages is turned on for this repository, the game is at:
+**https://kaibrianandrews-eng.github.io/apex-gp/**
+
+To run it on your own computer, download the files and open `index.html` in a browser. It needs an internet connection the first time, to load the 3D library and fonts.
+
+## What's in it
+
+- **11 circuits:** forest, coast at sunset, city at night, desert, alpine lake, jungle, harbour at dusk, snowy winter pass, blossom park, a long high-speed prairie speedway with a tunnel, and a dead-straight 5 km tunnel sprint
+- **Modes:** Grand Prix, Championship, Time trial (with a ghost car), Watch as a fan (grandstands, VIP seats and the 120 m Sky Seat) and a 17-lesson Driving School tutorial
+- **Racing:** downforce-based handling, 8-speed gearbox, tyre wear and four compounds, pit stops with crews, DRS, ERS boost, sectors, lap delta and a speed trap
+- **Garage:** design your own cars (livery, finish, up to 4 engines, turbos, 6 wheels, extra wings, underglow, engine sound) and keep several of them
+- **NPC rivals:** add or delete computer drivers
+- **Atmosphere:** race engineer, race control and commentary voices, crowds, flags, rain, a podium ceremony with fireworks, replays and a 30-second highlights reel, and an original synthesised soundtrack
+
+## Controls
+
+| Action | Keys | Phone |
+|---|---|---|
+| Throttle / brake | ↑ / ↓ or W / S (Space brakes) | GO / BRK buttons |
+| Steer | ← → or A / D | ◀ ▶ buttons |
+| ERS boost | Q or Shift | ERS |
+| DRS | E | DRS |
+| Pit this lap | B (1–4 picks the next tyre) | BOX button |
+| Camera | C | CAM |
+| Sound / music | M / N | |
+| Pause | Esc or P | ❚❚ |
+
+## Online multiplayer
+
+The 6-digit room-code multiplayer uses Claude's live room connection, so it only works when the game is opened as a Claude artifact. In the GitHub version everything else works, but online play shows as unavailable.
+
+## Files
+
+- `index.html`: page, menus and HUD
+- `game.js`: race logic, physics, AI, radio, replays, garage, multiplayer
+- `tracks.js`: circuits, scenery, crowds, sponsors
+- `cars.js`: car model
+- `particles.js`: smoke, sparks, spray, fireworks
+- `music.js`: generative soundtrack
+
+Built with [three.js](https://threejs.org/) r128.

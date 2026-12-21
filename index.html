@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Apex GP</title>
+<meta name="claude:search" content="Apex GP is a 3D open-wheel single-seater racing game in the browser with nine original circuits (forest, coast at sunset, city at night, desert, alpine lake, jungle, harbour at dusk, snowy winter pass, blossom park, a long high-speed prairie speedway with a tunnel, and a dead-straight 5 km tunnel sprint), rain weather, a championship, made-up sponsors, an animated title screen and a garage where you design and race your own car, a 17-lesson driving school tutorial with a graduation certificate, online multiplayer rooms joined with a 6-digit code, adding or deleting NPC rivals, full screen and touch controls for phones, and a spectator mode where you watch from a grandstand seat or a high VIP seat in the Paddock Club, the Sky Tower, or the Sky Seat on a 120-metre tower in the middle of the circuit. You race seven rivals with tyre wear, pit stops with crews, DRS and ERS boost, while a race engineer, race control and commentators talk over the radio, with grandstand crowds, a TV-style replay and a time trial with ghost car. It has its own synthesised soundtrack, a grid flyover intro, tyre smoke, sparks, rain spray, a podium ceremony with fireworks, and a 30-second highlights reel of the best moments. It looks like a modern motorsport broadcast sim.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#e10600;--ink:#fff;--panel:rgba(12,13,18,.8);--line:rgba(255,255,255,.14);--accent:#ffd400}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0c10;color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+button{font-family:inherit;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#gl{position:fixed;inset:0;display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;backdrop-filter:blur(6px)}
+#tl{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;gap:6px;width:190px}
+#pos{display:flex;align-items:stretch;overflow:hidden}
+#pos b{background:var(--red);font:italic 800 38px/1 "Barlow Condensed";padding:6px 12px}
+#pos span{font:700 22px/1 "Barlow Condensed";padding:10px 12px;align-self:center}
+#times{padding:8px 12px;font:600 15px/1.35 "Barlow Condensed"}
+#times div{display:flex;justify-content:space-between;gap:16px}#times i{font-style:normal;opacity:.6}
+#tBest{color:#c98bff}#tDelta.dn{color:#3ee07a}#tDelta.up{color:#ff5a5a}
+#secs{display:flex;gap:4px;margin-top:6px}#secs i{flex:1;text-align:center;font-style:normal;background:#2a2c33;border-radius:3px;font-size:13px;padding:2px 0}
+#secs i.pu{background:#8a3ffc}#secs i.ye{background:#b38f00}
+#tower{padding:6px 0;font:600 14px/1 "Barlow Condensed"}
+#tower div{display:flex;gap:7px;padding:4px 10px;align-items:center}
+#tower div.me{background:rgba(255,255,255,.16)}
+#tower em{width:4px;height:14px;border-radius:2px;flex:none}
+#tower u{width:9px;height:9px;border-radius:50%;flex:none;margin-left:auto}
+#tower s{text-decoration:none;opacity:.6;width:48px;text-align:right}
+#mm{position:absolute;top:12px;right:12px;width:180px;height:180px}
+#comm{position:absolute;top:14px;left:50%;transform:translateX(-50%);max-width:min(520px,52vw);text-align:center;font:600 15px/1.3 Barlow;background:rgba(225,6,0,.92);padding:7px 14px;border-radius:4px;opacity:0}
+#comm::before{content:"COMMENTARY · ";font:800 13px "Barlow Condensed";opacity:.8}
+#comm.show{animation:cm 6s forwards}@keyframes cm{0%{opacity:0;transform:translate(-50%,-6px)}6%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+#radio{position:absolute;left:12px;bottom:60px;display:flex;flex-direction:column;gap:6px;width:min(360px,60vw)}
+.rm{background:var(--panel);border-left:4px solid var(--accent);border-radius:4px;padding:7px 11px;font:500 15px/1.3 Barlow;animation:rin .25s}
+.rm b{display:block;font:800 13px "Barlow Condensed";color:var(--accent)}.rm.rc{border-color:#4c9bff}.rm.rc b{color:#4c9bff}
+@keyframes rin{from{opacity:0;transform:translateX(-10px)}}
+#dash{position:absolute;right:16px;bottom:16px;padding:12px 16px;min-width:230px}
+#leds{display:flex;gap:3px;justify-content:flex-end;margin-bottom:8px}
+#leds i{width:10px;height:10px;border-radius:50%;background:#222}
+#sp{text-align:right}#spd{font:italic 800 64px/0.9 "Barlow Condensed"}#spd small{font-size:18px;opacity:.6;margin-left:4px}
+#gear{font:800 30px/1 "Barlow Condensed";color:var(--accent);display:inline-block;margin-right:10px}
+.bar{height:7px;background:#25272e;border-radius:4px;overflow:hidden;margin-top:8px}#ersBar{height:100%;background:#3ee0d0;width:100%}#ersBar.on{background:#fff}
+.lab{display:flex;justify-content:space-between;font:700 12px "Barlow Condensed";opacity:.75;margin-top:6px}
+#drs{font:800 14px "Barlow Condensed";padding:1px 7px;border-radius:3px;background:#25272e;color:#777}#drs.ready{background:#1a6b3a;color:#fff}#drs.open{background:#3ee07a;color:#000}
+#tyres{display:flex;align-items:center;gap:8px;margin-top:10px;pointer-events:auto}
+#tyreCur{width:36px;height:36px;border-radius:50%;border:5px solid #ffd100;display:grid;place-items:center;font:800 15px "Barlow Condensed";background:#111}
+#wear{font:800 18px "Barlow Condensed";width:42px}
+#tyreNext{display:flex;gap:4px}.tn{width:30px;height:30px;border-radius:50%;border:3px solid;background:#111;color:#fff;font:800 13px "Barlow Condensed";opacity:.5;padding:0}.tn.sel{opacity:1}
+#boxBtn{margin-left:auto;font:800 14px "Barlow Condensed";background:#25272e;color:#fff;border:0;border-radius:4px;padding:8px 10px;min-height:36px}#boxBtn.on{background:var(--red)}
+#lights{position:absolute;top:14%;left:50%;transform:translateX(-50%);display:none;gap:10px;padding:12px 16px}
+#lights i{width:44px;height:44px;border-radius:50%;background:#2a0000;border:3px solid #111;box-shadow:inset 0 0 6px #000}
+#lights i.on{background:radial-gradient(circle at 40% 35%,#ff8a7a,#e10600 55%,#7a0000);box-shadow:0 0 22px #ff2200}
+#msg{position:absolute;top:30%;width:100%;text-align:center;font:italic 800 clamp(34px,8vw,76px)/1 "Barlow Condensed";text-shadow:0 4px 20px #000;opacity:0;transition:opacity .3s}
+#warn{position:absolute;top:46%;width:100%;text-align:center;font:700 22px "Barlow Condensed";color:var(--accent);text-shadow:0 2px 8px #000}
+#help{position:absolute;left:12px;bottom:12px;font:600 13px "Barlow Condensed";opacity:.8;padding:6px 10px;max-width:calc(100% - 290px)}
+body.tt #tower,body.tt #boxBtn,body.tt #pos b{display:none}body.sprint #boxBtn,body.sprint #secs{display:none}
+#hud.rp>*:not(#mm){display:none!important}
+#hud[data-m=intro]>*,#hud[data-m=podium]>*{display:none!important}
+#tower b{font-size:10px;width:10px;text-align:center}#tower b.up{color:#3ee07a}#tower b.dn{color:#ff5a5a}
+#intro{position:fixed;left:0;right:0;bottom:12%;display:none;flex-direction:column;align-items:flex-start;padding:0 6vw;pointer-events:none;z-index:3}
+#intro.show{display:flex}
+#intro b{font:italic 800 clamp(34px,6.4vw,78px)/.95 "Barlow Condensed";background:var(--red);padding:6px 22px 10px;animation:slin .8s cubic-bezier(.2,.8,.2,1) both}
+#intro span{font:700 clamp(18px,3vw,26px) "Barlow Condensed";background:#0d0e13;padding:6px 22px;animation:slin .8s .25s cubic-bezier(.2,.8,.2,1) both}
+#intro small{font:600 14px Barlow;opacity:.8;margin-top:10px;padding-left:4px;animation:fin 1s 1.2s both}
+@keyframes slin{from{transform:translateX(-110%);opacity:0}}@keyframes fin{from{opacity:0}}
+#podium{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;gap:12px;padding:16px 16px 24px;background:linear-gradient(transparent,rgba(0,0,0,.75));z-index:3}
+#podNames{display:flex;align-items:flex-end;gap:10px}
+.pn{background:rgba(12,13,18,.88);border-top:5px solid;border-radius:6px;padding:10px 16px;text-align:center;min-width:130px;animation:pup .7s both}
+.pn i{display:block;font:italic 800 34px/1 "Barlow Condensed";font-style:normal}.pn b{display:block;font:800 20px "Barlow Condensed"}.pn small{font:500 12px Barlow;opacity:.75}
+.pn.p1{border-color:#ffc83d;padding-bottom:28px;animation-delay:.6s}.pn.p2{border-color:#d6dbe2;padding-bottom:18px;animation-delay:.3s}.pn.p3{border-color:#d08a4a}
+@keyframes pup{from{transform:translateY(40px);opacity:0}}
+#podSkip{font:700 15px "Barlow Condensed";background:#1c1d24;color:#fff;border:0;border-radius:5px;padding:10px 18px;min-height:44px}
+#touch{position:fixed;inset:auto 0 0 0;height:150px;display:none;pointer-events:none}
+#touch button{pointer-events:auto;position:absolute;bottom:18px;width:80px;height:80px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font:800 20px "Barlow Condensed"}
+#touch .sm{width:54px;height:54px;font-size:14px;bottom:110px}
+#touch button.dn{background:rgba(225,6,0,.6)}
+@media (pointer:coarse){#help{display:none}#dash{bottom:130px;right:8px}#radio{bottom:250px}}
+@media (max-width:700px){#mm{width:120px;height:120px}#tower{display:none}#spd{font-size:46px}#dash{min-width:200px;padding:8px 10px}#tl{width:160px}#comm{top:auto;bottom:46%;max-width:90vw}}
+</style>
+<canvas id="gl"></canvas>
+<div id="hud">
+  <div id="tl">
+    <div id="pos" class="box"><b id="pPos">P6</b><span id="pLap">LAP 1/5</span></div>
+    <div id="times" class="box">
+      <div><i>Current</i><span id="tCur">0:00.000</span></div>
+      <div><i>Delta</i><span id="tDelta"></span></div>
+      <div><i>Last</i><span id="tLast">–</span></div>
+      <div><i>Best</i><span id="tBest">–</span></div>
+      <div id="secs"><i data-k="0">S1</i><i data-k="1">S2</i><i data-k="2">S3</i></div>
+    </div>
+    <div id="tower" class="box"></div>
+  </div>
+  <canvas id="mm" class="box"></canvas>
+  <div id="comm"></div>
+  <div id="lights" class="box"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="msg"></div>
+  <div id="warn"></div>
+  <div id="radio"></div>
+  <div id="hudBtns"><button class="fsBtn" aria-label="Full screen">⛶</button><button id="pauseBtn" aria-label="Pause">❚❚</button></div>
+  <div id="dash" class="box">
+    <div id="leds"></div>
+    <div id="sp"><span id="gear">N</span><span id="spd">0<small>km/h</small></span></div>
+    <div class="lab"><span>ERS · hold Q</span><span id="drs">DRS</span></div>
+    <div class="bar"><div id="ersBar"></div></div>
+    <div id="tyres"><div id="tyreCur">M</div><span id="wear">100%</span><div id="tyreNext"></div><button id="boxBtn">BOX (B)</button></div>
+  </div>
+  <div id="spec" class="box"><h4>YOU ARE IN THE CROWD</h4><div id="specSeat">Grandstand</div><div id="specFav"></div>
+    <div class="g"><button id="specPrev">◀ Seat (Q)</button><button id="specNext">Seat (E) ▶</button><button id="specCheer">Cheer! (Space)</button><button id="specZoom">Binoculars (hold Z)</button><button id="specView">TV view (V)</button><button id="specVip">★ VIP seats (H)</button><button id="specSky">☁ Sky Seat (K)</button><button id="specFavB" style="grid-column:span 2">Support another team (F)</button></div>
+    <p>Drag or use the arrow keys to look around. Your head follows the cars until you look yourself.</p></div>
+  <div id="help" class="box">↑/W gas · ↓/S/Space brake · ←→/AD steer · Q ERS · E DRS · B box · 1-4 next tyre · C camera · M sound · N music · Esc pause</div>
+</div>
+<div id="touch">
+  <button id="bL" style="left:12px">◀</button><button id="bR" style="left:104px">▶</button>
+  <button id="bB" style="right:104px">BRK</button><button id="bT" style="right:12px">GO</button>
+  <button id="bQ" class="sm" style="right:16px">ERS</button><button id="bE" class="sm" style="right:80px">DRS</button><button id="bCam" class="sm" style="left:16px">CAM</button>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(115deg,rgba(225,6,0,.9) 0 30%,rgba(10,10,14,.88) 30%);z-index:5;overflow:auto}
+.card{width:min(1000px,100%);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);gap:28px;align-items:center;margin:auto}
+.brand h1{font:italic 800 clamp(56px,10vw,110px)/.85 "Barlow Condensed";margin:0;animation:slin .9s cubic-bezier(.2,.8,.2,1) both}
+.brand p,.brand ul{animation:fin 1s .4s both}.set{animation:sup .7s .15s cubic-bezier(.2,.8,.2,1) both}@keyframes sup{from{transform:translateY(24px);opacity:0}}
+.tc,.opt{transition:transform .15s,border-color .15s}.tc:hover,.opt:hover{transform:translateY(-2px)}
+.brand p{font:600 18px/1.35 Barlow;margin:12px 0 0;max-width:30ch}
+.brand ul{margin:16px 0 0;padding-left:18px;font:500 15px/1.6 Barlow;opacity:.92}
+.set{background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:8px;padding:18px}
+.set h3{font:700 15px "Barlow Condensed";opacity:.7;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.opt{font:700 17px "Barlow Condensed";color:#fff;background:#1c1d24;border:2px solid transparent;border-radius:6px;padding:9px 14px;min-height:44px}
+.opt.sel{border-color:var(--accent)}
+.sw{width:44px;height:44px;padding:0}
+#trks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+#champInfo{background:#1c1d24;border-left:4px solid var(--accent);border-radius:6px;padding:10px 12px;margin-bottom:16px}#champInfo b{display:block;font:700 18px "Barlow Condensed"}#champInfo span{display:block;font:500 13px Barlow;opacity:.8;margin:2px 0 8px}#champInfo .opt{min-height:36px;padding:4px 10px;font-size:14px}
+#champBox h3{margin-top:16px}#champT td{padding:5px 8px!important}
+.tc{background:#1c1d24;border:2px solid transparent;border-radius:6px;color:#fff;padding:6px;text-align:left}
+.tc.sel{border-color:var(--accent)}.tc canvas{width:100%;height:auto;display:block;background:#101116;border-radius:4px}
+.tc b{display:block;font:700 16px/1.1 "Barlow Condensed";margin-top:6px}.tc small{font:500 12px Barlow;opacity:.7}
+#teamName{font:600 14px Barlow;opacity:.8;margin:-8px 0 14px}
+.go{width:100%;font:italic 800 28px "Barlow Condensed";background:var(--red);color:#fff;border:0;border-radius:6px;padding:12px}
+.go:hover{filter:brightness(1.15)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.three{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 18px}.three .opt{padding:9px 11px}
+@media(max-width:560px){.three{grid-template-columns:1fr}}
+#res table{width:100%;border-collapse:collapse;font:600 17px "Barlow Condensed"}
+#res td{padding:7px 8px;border-bottom:1px solid var(--line)}#res td:last-child{text-align:right}
+#res td em{display:inline-block;width:4px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:2px}
+#res tr.me{background:rgba(255,212,0,.16)}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}.btns .go{font-size:22px;padding:10px}.btns .opt{width:100%}
+#rbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:none;gap:8px;align-items:center;padding:10px 12px;width:min(820px,calc(100% - 24px));flex-wrap:wrap;z-index:4}
+#rbar button{font:700 15px "Barlow Condensed";background:#1c1d24;color:#fff;border:2px solid transparent;border-radius:5px;min-height:40px;padding:0 12px}
+#rslider{flex:1 1 200px;accent-color:var(--red);height:40px}
+#rinfo{position:absolute;top:-46px;left:0;font:italic 800 22px "Barlow Condensed";background:var(--red);padding:4px 12px;border-radius:4px}
+@media(max-width:760px){.card{grid-template-columns:1fr;gap:14px}.brand ul{display:none}.ov{align-items:flex-start;background:linear-gradient(180deg,rgba(225,6,0,.92) 0 170px,rgba(10,10,14,.94) 170px)}.two{grid-template-columns:1fr}.hm{display:none}}
+#hl{position:fixed;inset:0;display:none;pointer-events:none;z-index:4}
+#hl::before,#hl::after{content:"";position:absolute;left:0;right:0;height:7vh;background:#000}#hl::before{top:0}#hl::after{bottom:0}
+#hlTitle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;opacity:0;background:radial-gradient(rgba(0,0,0,.55),rgba(0,0,0,.2) 70%)}
+#hlTitle.show{animation:hlt 3.2s forwards}
+@keyframes hlt{0%{opacity:0}8%,78%{opacity:1}100%{opacity:0}}
+#hlTitle small{font:800 16px "Barlow Condensed";letter-spacing:.5px;background:#fff;color:#000;padding:3px 12px;animation:slin .6s .1s both}
+#hlTitle b{font:italic 800 clamp(48px,10vw,110px)/.9 "Barlow Condensed";background:var(--red);padding:4px 26px 10px;animation:slin .7s .2s cubic-bezier(.2,.8,.2,1) both}
+#hlT1{font:700 clamp(20px,3.4vw,30px) "Barlow Condensed";animation:fin .8s .6s both}#hlT2{font:600 16px Barlow;opacity:.85;animation:fin .8s .9s both}
+#hlWipe{position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,var(--red) 30% 48%,#fff 48% 52%,transparent 52%);transform:translateX(-120%)}
+#hlWipe.go{animation:wipe .55s ease-in}@keyframes wipe{to{transform:translateX(120%)}}
+#hlCap{position:absolute;left:5vw;bottom:calc(7vh + 34px);display:flex;flex-direction:column;align-items:flex-start;opacity:0}
+#hlCap.show{animation:cap 4.5s forwards}@keyframes cap{0%{opacity:0;transform:translateX(-30px)}8%,85%{opacity:1;transform:none}100%{opacity:0}}
+#hlCap b{font:800 15px "Barlow Condensed";background:var(--red);padding:3px 12px}#hlCap span{font:700 clamp(20px,3vw,28px) "Barlow Condensed";background:rgba(10,10,14,.9);padding:5px 12px}#hlCap i{font:700 13px "Barlow Condensed";font-style:normal;background:#fff;color:#000;padding:2px 10px}
+#hlProg{position:absolute;left:5vw;right:5vw;bottom:calc(7vh + 12px);display:flex;align-items:center;gap:10px;font:700 13px "Barlow Condensed"}
+#hlProg div{flex:1;height:4px;background:rgba(255,255,255,.25);border-radius:2px;overflow:hidden}#hlBar{height:100%;width:0;background:var(--red)}
+#hlTag{position:absolute;top:calc(7vh + 12px);left:5vw;font:italic 800 20px "Barlow Condensed";background:var(--red);padding:2px 12px}
+#hlSkip{position:absolute;top:calc(7vh + 10px);right:5vw;pointer-events:auto;font:700 14px "Barlow Condensed";background:rgba(10,10,14,.85);color:#fff;border:1px solid var(--line);border-radius:4px;padding:8px 14px;min-height:40px}
+#hlEnd{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.55);pointer-events:auto}
+#hlEnd b{font:italic 800 clamp(36px,7vw,64px) "Barlow Condensed"}#hlEnd div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#hlEnd .go{width:auto;padding:10px 22px;font-size:22px}
+#hud[data-m=hl]>*{display:none!important}
+
+#title{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;transition:opacity .6s}
+#title.out{opacity:0;pointer-events:none}
+#title.play *{animation-play-state:running!important}#title.play .tb{animation-play-state:running!important}
+#title .tg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;z-index:2}
+#title.play .tg{display:none}
+#title .tg b{font:italic 800 clamp(34px,6vw,56px) "Barlow Condensed";color:var(--red)}
+#title .tg span{font:800 clamp(18px,2.6vw,24px) "Barlow Condensed";border:2px solid #fff;border-radius:6px;padding:12px 26px;animation:blink 1.3s infinite}
+#title .tg small{font:500 14px Barlow;opacity:.65}
+#title .tb{position:absolute;inset:0;background:#000;animation-play-state:paused;animation:tbk 3.2s forwards}@keyframes tbk{0%,55%{opacity:1}100%{opacity:.25}}
+#title .tp{position:absolute;display:flex;flex-direction:column;align-items:center;gap:8px;animation-play-state:paused;animation:tpr 2.4s .2s both}#title .tp span{font:600 16px Barlow;letter-spacing:.5px;opacity:.85}
+@keyframes tpr{0%{opacity:0;transform:scale(.96)}20%,75%{opacity:1;transform:none}100%{opacity:0}}
+#title .tl{position:relative;display:flex;flex-direction:column;align-items:center;animation-play-state:paused;animation:fin .4s 2.4s both}
+#title .tl b{font:italic 800 clamp(80px,17vw,190px)/.85 "Barlow Condensed";text-shadow:0 10px 40px rgba(0,0,0,.6);animation-play-state:paused;animation:slam .7s 2.4s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes slam{from{transform:scale(2.2);opacity:0;filter:blur(8px)}}
+#title .tl i{position:absolute;left:-30%;right:-30%;top:46%;height:10px;background:linear-gradient(90deg,transparent,var(--red) 30%,#fff 50%,var(--red) 70%,transparent);animation-play-state:paused;animation:streak .9s 2.5s ease-out both}
+@keyframes streak{from{transform:scaleX(0)}60%{transform:scaleX(1);opacity:1}to{opacity:0}}
+#title .tl span{font:700 clamp(16px,2.6vw,24px) "Barlow Condensed";background:var(--red);padding:4px 16px;margin-top:10px;animation-play-state:paused;animation:fin .6s 3s both}
+#title .tk{position:relative;font:800 clamp(18px,2.6vw,24px) "Barlow Condensed";animation-play-state:paused;animation:fin .6s 3.6s both,blink 1.3s 4.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+#tSpons,#mSpons{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#tSpons{position:absolute;bottom:18px;left:12px;right:12px;animation-play-state:paused;animation:fin 1s 3.2s both}#tSpons canvas{width:96px;height:24px;border-radius:3px}
+#mSpons{justify-content:flex-start;margin-top:10px;max-width:440px;gap:5px}#mSpons canvas{width:72px;height:18px;border-radius:2px}
+.ptl{font:700 12px "Barlow Condensed";opacity:.75;margin-top:18px}
+#tower .spn{margin:0;padding:2px 10px 6px;font:600 11px Barlow;opacity:.7}#tower .spn b{font-weight:800}
+#spec{position:absolute;right:16px;bottom:16px;width:min(320px,calc(100% - 32px));padding:12px;pointer-events:auto;display:none}
+body.spec #spec{display:block}body.spec #dash,body.spec #times,body.spec #help,body.spec #touch{display:none}
+#spec h4{margin:0;font:800 13px "Barlow Condensed";color:var(--accent)}#specSeat{font:800 20px/1.1 "Barlow Condensed";margin:2px 0 4px}#specFav{font:500 14px Barlow;margin-bottom:10px}
+#spec .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#spec button{font:700 15px "Barlow Condensed";background:#25272e;color:#fff;border:0;border-radius:5px;min-height:44px}
+#spec #specCheer{background:var(--red);grid-column:span 2;font-size:19px}
+#spec #specVip{background:linear-gradient(90deg,#8a6a1c,#d4a640);color:#111}#spec #specSky{background:linear-gradient(90deg,#3f8fe0,#8fd3ff);color:#06213d}#spec.vip{border-color:#d4a640;box-shadow:0 0 0 1px #d4a640}#spec.vip h4{color:#d4a640}
+#spec p{margin:8px 0 0;font:500 12px Barlow;opacity:.7}
+@media (pointer:coarse){#spec p{display:none}}
+
+#tut{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 420px));min-width:300px;z-index:3;display:none;background:rgba(12,13,18,.9);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:12px 16px;pointer-events:auto}
+#tut.done{border-left-color:#3ee07a}
+#tutStep{font:800 12px "Barlow Condensed";color:var(--accent)}#tut.done #tutStep{color:#3ee07a}
+#tutDots{display:flex;gap:3px;margin:5px 0 6px}#tutDots i{flex:1;height:4px;border-radius:2px;background:#33353d}#tutDots i.d{background:#3ee07a}#tutDots i.c{background:var(--accent)}
+#tutT{font:italic 800 24px/1.1 "Barlow Condensed"}#tutTxt{font:500 15px/1.4 Barlow;margin:4px 0 8px;opacity:.92}
+.tg2{display:flex;align-items:center;gap:10px}.tg2 b{font:700 15px "Barlow Condensed";flex:1}.tg2 div{flex:0 0 120px;height:8px;background:#2a2c33;border-radius:4px;overflow:hidden}#tutBar{height:100%;width:0;background:var(--accent);transition:width .2s}#tut.done #tutBar{background:#3ee07a}
+.tb2{display:flex;gap:8px;margin-top:8px;justify-content:flex-end}.tb2 button{font:700 15px "Barlow Condensed";border:0;border-radius:5px;min-height:38px;padding:0 16px;color:#fff;background:#2a2c33}#tutNext{background:var(--red)!important}
+#tutHint{font:700 14px "Barlow Condensed";color:#ff8a5a;opacity:0;margin-top:4px}#tutHint.show{animation:cm 3.5s forwards}
+@media(max-width:820px){#tut{top:auto;bottom:150px;width:calc(100% - 24px)}#tutTxt{font-size:14px}}
+#grad{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:16px}
+#grad .cert{background:#fbf7ec;color:#1a1a1a;border:10px solid #d4a640;outline:2px solid #8a6a1c;outline-offset:-18px;border-radius:6px;padding:34px 40px;text-align:center;max-width:560px;width:100%;animation:sup .7s cubic-bezier(.2,.8,.2,1)}
+#grad small{font:800 13px "Barlow Condensed";color:#8a6a1c;letter-spacing:.5px}#grad h2{font:italic 800 clamp(38px,7vw,58px)/1 "Barlow Condensed";margin:6px 0;color:#e10600}
+#grad p{font:500 16px Barlow;margin:6px 0}#grad .seal{width:70px;height:70px;border-radius:50%;background:radial-gradient(#ffd76a,#d4a640);margin:12px auto;display:grid;place-items:center;font:800 28px "Barlow Condensed";color:#6b4f10;box-shadow:0 0 0 4px #fbf7ec,0 0 0 6px #d4a640}
+#grad .gb{display:flex;gap:8px;justify-content:center;margin-top:16px}#grad .gb button{font:700 18px "Barlow Condensed";border:0;border-radius:6px;padding:10px 20px;min-height:44px}#gradRace{background:#e10600;color:#fff}#gradMenu{background:#1c1d24;color:#fff}
+#tutInfo{background:linear-gradient(90deg,#3a2c08,#1c1d24);border-left:4px solid var(--accent);border-radius:6px;padding:10px 12px;margin-bottom:16px}#tutInfo b{display:block;font:700 18px "Barlow Condensed"}#tutInfo span{display:block;font:500 13px Barlow;opacity:.85}
+#gradBadge{display:inline-block;font:800 13px "Barlow Condensed";background:#d4a640;color:#111;border-radius:4px;padding:3px 8px;margin-top:12px}
+#tutBtn{margin-top:14px;font:800 17px "Barlow Condensed";background:#ffd400;color:#111;border:0;border-radius:6px;padding:10px 16px;min-height:44px}
+
+#garage{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
+#garage>*{pointer-events:auto}
+.gtop{position:absolute;top:16px;left:18px;pointer-events:none!important}.gtop b{display:block;font:italic 800 clamp(38px,6vw,64px)/.9 "Barlow Condensed";color:#fff}.gtop span{font:700 16px "Barlow Condensed";background:var(--red);padding:3px 10px}
+#gStats{position:absolute;left:18px;bottom:76px;width:min(300px,calc(100% - 36px));padding:12px 14px}
+#gStats b{display:block;font:800 20px "Barlow Condensed"}#gStats small{display:block;font:500 13px Barlow;opacity:.7;margin-bottom:8px}
+.gs{display:grid;grid-template-columns:96px 1fr 28px;align-items:center;gap:8px;font:600 13px Barlow;margin:4px 0}.gs i{height:7px;background:#2a2c33;border-radius:4px;overflow:hidden}.gs u{display:block;height:100%;background:linear-gradient(90deg,#e10600,#ffd400);text-decoration:none;transition:width .3s}.gs em{font-style:normal;text-align:right;font-weight:800}
+#gPanel{position:absolute;top:12px;right:12px;bottom:76px;width:min(420px,36vw);overflow:auto;padding:14px 16px}
+#gPanel h3{font:800 14px "Barlow Condensed";color:var(--accent);margin:14px 0 6px}#gPanel h3:first-child{margin-top:0}
+.gf{margin-bottom:10px}.gf label{display:block;font:600 13px Barlow;opacity:.8;margin-bottom:4px}.gf small{display:block;font:500 12px Barlow;opacity:.6;margin-top:3px}
+.gf input:not([type=color]),.gf select{width:100%;font:600 16px Barlow;background:#1c1d24;color:#fff;border:1px solid #3a3c45;border-radius:5px;padding:8px 10px;min-height:40px}
+.g2{display:grid;grid-template-columns:1fr 90px;gap:8px}
+.gseg{display:flex;flex-wrap:wrap;gap:4px}.gseg button{font:700 14px "Barlow Condensed";background:#1c1d24;color:#fff;border:2px solid transparent;border-radius:5px;padding:6px 10px;min-height:36px}.gseg button.sel{border-color:var(--accent);background:#2a2c33}
+.gcol{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.gcol input{width:44px;height:34px;border:0;background:none;padding:0}.gcol button{width:26px;height:26px;border-radius:50%;border:2px solid #3a3c45;padding:0}.gcol button.sel{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.gbar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.gbar button{font:700 17px "Barlow Condensed";border:0;border-radius:6px;padding:0 18px;min-height:48px;background:#1c1d24;color:#fff}#gRace{background:var(--red)!important;font-size:21px!important;font-style:italic}#gTest{background:#2a2c33!important}#gBack{margin-right:auto}
+@media(max-width:820px){#gPanel{top:auto;left:12px;right:12px;width:auto;height:42vh;bottom:70px}#gStats{display:none}.gbar button{padding:0 10px;font-size:15px}}
+.gstep{display:flex;align-items:center;gap:8px}.gstep button{width:40px;height:38px;font:800 20px "Barlow Condensed";background:#1c1d24;color:#fff;border:2px solid #3a3c45;border-radius:5px}.gstep button:disabled{opacity:.35}.gstep b{font:800 22px "Barlow Condensed";min-width:18px;text-align:center}.gdots{color:var(--accent);letter-spacing:2px;font-size:14px}
+.gn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}.gn div{background:#1c1d24;border-radius:5px;padding:6px 8px}.gn em{display:block;font:italic 800 18px "Barlow Condensed";font-style:normal;color:var(--accent)}.gn span{font:600 11px Barlow;opacity:.7}
+.gres{width:100%;margin-top:8px;font:700 15px "Barlow Condensed";background:#2a1c1c;color:#ffb3b3;border:1px solid #5a2c2c;border-radius:5px;min-height:40px}
+.gcars{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.gcar{display:flex;align-items:center;gap:8px;font:700 15px "Barlow Condensed";background:#1c1d24;color:#fff;border:2px solid transparent;border-radius:6px;padding:6px 10px;min-height:40px;max-width:100%}
+.gcar.sel{border-color:var(--accent);background:#2a2c33}.gcar i{width:18px;height:18px;border-radius:4px;flex:none}.gcar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcact{display:flex;gap:6px;margin-bottom:6px}.gcact button{flex:1;font:700 15px "Barlow Condensed";background:#25272e;color:#fff;border:0;border-radius:5px;min-height:40px}.gcact .gdel{background:#3a1616;color:#ffb3b3}
+#gConfirm{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:2}
+#gConfirm .set{max-width:380px;width:calc(100% - 32px);text-align:center}#gConfirm p{font:500 16px Barlow;margin:6px 0 16px}#gConfirm b{font:italic 800 26px "Barlow Condensed";display:block}
+#gConfirm .gb2{display:flex;gap:8px}#gConfirm button{flex:1;font:700 18px "Barlow Condensed";border:0;border-radius:6px;min-height:46px;color:#fff;background:#25272e}#gDelYes{background:#c8102e!important}
+#garageBtn{margin:4px 0 14px;font:800 16px "Barlow Condensed";background:linear-gradient(90deg,#e10600,#ff7a00);color:#fff;border:0;border-radius:6px;padding:9px 14px;min-height:42px}
+.sw.cs{color:#fff;font:800 18px "Barlow Condensed";text-shadow:0 1px 3px #000}
+
+#mp{position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;padding:16px;background:linear-gradient(115deg,rgba(225,6,0,.9) 0 26%,rgba(10,10,14,.92) 26%);overflow:auto}
+#mp .set{width:min(760px,100%);margin:auto}#mp h2{font:italic 800 clamp(34px,6vw,54px)/.95 "Barlow Condensed";margin:0 0 6px}#mp p{font:500 15px Barlow;opacity:.85;margin:4px 0 14px}
+#mp label{display:block;font:600 13px Barlow;opacity:.8;margin:10px 0 4px}#mp input,#mp select{font:600 16px Barlow;background:#1c1d24;color:#fff;border:1px solid #3a3c45;border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+#mpCode{font:800 28px "Barlow Condensed"!important;letter-spacing:6px;text-align:center}
+.mpg{display:grid;grid-template-columns:1fr 1fr;gap:14px}.mpg>div{background:#15161b;border-radius:8px;padding:14px}.mpg h4{margin:0 0 6px;font:800 18px "Barlow Condensed"}
+#mp .go,#mp .opt{margin-top:10px}#mpStatus{min-height:20px;font:600 14px Barlow;color:#ffd400;margin-top:10px}#mpStatus.bad{color:#ff8a8a}
+.mpcode{display:flex;align-items:center;gap:12px;background:#15161b;border-radius:8px;padding:10px 14px;margin:6px 0 12px}.mpcode b{font:italic 800 clamp(40px,8vw,62px)/1 "Barlow Condensed";letter-spacing:4px;color:#ffd400}.mpcode small{font:500 13px Barlow;opacity:.75;flex:1}
+#mpPlayers{display:grid;gap:6px;margin-bottom:12px}.mpp{display:flex;align-items:center;gap:8px;background:#1c1d24;border-radius:6px;padding:8px 10px;font:600 15px Barlow}.mpp i{width:22px;height:22px;border-radius:4px;flex:none}.mpp b{font:800 18px "Barlow Condensed"}
+.mpp em{font:800 12px "Barlow Condensed";background:#ffd400;color:#111;padding:1px 6px;border-radius:3px;font-style:normal}.mpp u{font:700 12px Barlow;text-decoration:none;opacity:.7}.mpp small{opacity:.6}.mpp span{margin-left:auto;opacity:.7;font-size:13px}
+.mpn{display:grid;grid-template-columns:1fr 110px 44px;gap:6px;margin-bottom:6px}.mpn button{background:#3a1616;color:#ffb3b3;border:0;border-radius:6px;font:800 18px Barlow}.mpnone{opacity:.7}
+#mpCount{display:block;font:600 13px Barlow;opacity:.75;margin-top:6px}
+@media(max-width:640px){.mpg{grid-template-columns:1fr}}
+.riv{display:inline-flex;align-items:center;gap:6px;background:#1c1d24;border-radius:6px;padding:4px 4px 4px 8px;font:700 14px "Barlow Condensed"}.riv i{width:10px;height:10px;border-radius:50%}.riv button{background:#3a1616;color:#ffb3b3;border:0;border-radius:4px;width:30px;height:30px;font:800 14px Barlow}
+.radd{min-height:38px!important;padding:4px 10px!important;font-size:14px!important}.rcount{display:block;width:100%;font:500 12px Barlow;opacity:.7}
+#hudBtns{position:absolute;top:200px;right:12px;display:flex;gap:6px;pointer-events:auto}#hudBtns button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:#fff;font:800 18px Barlow}
+@media(max-width:700px){#hudBtns{top:140px}}
+#rotate{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:7;display:none;flex-direction:column;align-items:center;gap:6px;background:rgba(10,10,14,.9);border-radius:10px;padding:14px 18px;font:700 16px Barlow;text-align:center;pointer-events:none}#rotate b{font-size:36px}
+.mbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mbtns button{font:800 16px "Barlow Condensed";border:0;border-radius:6px;padding:9px 14px;min-height:44px;color:#fff;background:#1c1d24}#mpBtn{background:linear-gradient(90deg,#1d56d6,#12a39a)!important}
+@media (pointer:coarse){#touch button{width:96px;height:96px;font-size:24px}#touch #bR{left:120px!important}#touch #bB{right:120px!important}#touch .sm{width:58px;height:58px;bottom:126px}}
+</style>
+<div id="title" class="gate"><div class="tg"><b>APEX GP</b><span>Click or press any key to start</span><small>Turn your sound on 🔊</small></div><div class="tb"></div><div class="tp"><canvas id="tSp" width="360" height="90" style="width:min(300px,70vw);border-radius:4px"></canvas><span>presents</span></div><div class="tl"><i></i><b>APEX GP</b><span>Grand Prix Series · 9 circuits · 8 teams</span></div><div class="tk">Press any key or tap to start</div><div id="tSpons"></div></div>
+<div id="menu" class="ov" style="display:none">
+  <div class="card">
+    <div class="brand">
+      <h1>APEX<br>GP</h1>
+      <p>Open-wheel racing with real downforce, tyre strategy and a pit wall in your ear.</p>
+      <ul><li>Nine circuits and a full championship</li><li>Rain with spray, wet tyres and slippery braking</li><li>Pit crews, four tyre compounds, DRS and ERS</li><li>Engineer, race control and commentary voices</li><li>Original soundtrack, podium ceremony, replays</li><li>Watch as a fan from the grandstands</li><li>Build and race your own car in the Garage</li></ul>
+      <div class="mbtns"><button id="mpBtn">🌐 Online multiplayer</button><button class="fsBtn">⛶ Full screen</button></div>
+      <button id="tutBtn">🎓 New here? Start the Driving School</button><div><span id="gradBadge" style="display:none">🎓 Driving School graduate</span></div>
+      <div class="ptl">Official partners</div><div id="mSpons"></div>
+    </div>
+    <div class="set">
+      <h3>Mode</h3><div class="row" id="modeRow"></div>
+      <div id="tutInfo" style="display:none"><b>Driving School · 17 lessons</b><span>Your race engineer teaches you cameras, throttle, braking, cornering, the racing line, track limits, ERS, DRS, sectors, tyres and pit stops, then you sit a final exam lap. About 15 minutes.</span></div>
+      <div id="champInfo" style="display:none"><b></b><span></span><button class="opt" id="champReset">Reset season</button></div>
+      <div id="trkWrap"><h3>Circuit</h3><div id="trks"></div></div>
+      <div class="three">
+        <div><h3>Weather</h3><div class="row" id="weatherRow"></div></div>
+        <div><h3>Radio</h3><div class="row" id="voiceRow"></div></div>
+        <div><h3>Music</h3><div class="row" id="musicRow"></div></div>
+      </div>
+      <h3 id="teamH">Your team</h3><div class="row" id="livs"></div><div id="teamName"></div><button id="garageBtn">🛠 Build your own car in the Garage</button>
+      <div class="two gponly">
+        <div><h3>Race distance</h3><div class="row" id="lapsRow"></div></div>
+        <div><h3>Rival pace</h3><div class="row" id="diffRow"></div></div>
+      </div>
+      <div class="rivonly"><h3>NPC rivals (add or delete)</h3><div class="row" id="rivRow"></div></div>
+      <button class="go" id="startBtn">Start</button>
+    </div>
+  </div>
+</div>
+<div id="pause" class="ov" style="display:none"><div class="set" style="max-width:360px;width:100%">
+  <h3>Paused</h3><button class="go" id="resume">Resume</button>
+  <button class="opt" id="instant" style="width:100%;margin-top:10px">Instant replay</button>
+  <button class="opt" id="restart" style="width:100%;margin-top:10px">Restart</button>
+  <button class="opt" id="quit" style="width:100%;margin-top:10px">Back to menu</button></div></div>
+<div id="res" class="ov" style="display:none"><div class="set" style="max-width:640px;width:100%">
+  <h3 id="resTitle">Race result</h3><table id="resT"></table>
+  <div id="champBox" style="display:none"><h3 id="champH">Championship</h3><table id="champT"></table></div>
+  <div class="btns"><button class="go" id="watch">Highlights</button><button class="opt" id="again">Race again</button><button class="opt" id="resMenu">Menu</button></div></div></div>
+<div id="tut"><div id="tutStep"></div><div id="tutDots"></div><div id="tutT"></div><div id="tutTxt"></div>
+  <div class="tg2"><b id="tutGoal"></b><div><div id="tutBar"></div></div></div><div id="tutHint"></div>
+  <div class="tb2"><button id="tutSkip">Skip lesson</button><button id="tutNext">Next (Enter)</button></div></div>
+<div id="grad"><div class="cert"><small>APEX GP DRIVING SCHOOL</small><h2>Certified Driver</h2><div class="seal">GP</div><p>has completed all 17 lessons and passed the final exam at the Vellmar Ring.</p><p id="gradLap"></p><p id="gradDate" style="opacity:.6;font-size:14px"></p>
+  <div class="gb"><button id="gradRace">Race a Grand Prix</button><button id="gradMenu">Main menu</button></div></div></div>
+<div id="garage"><div class="gtop"><b>GARAGE</b><span>Design your own car · drag to spin it</span></div>
+  <div id="gStats" class="box"></div><div id="gPanel" class="box"></div>
+  <div id="gConfirm" role="dialog" aria-modal="true"><div class="set"><b>Delete this car?</b><p>"<span id="gDelName"></span>" will be removed from your garage. This can't be undone.</p><div class="gb2"><button id="gDelNo">Keep it</button><button id="gDelYes">🗑 Delete</button></div></div></div>
+  <div class="gbar"><button id="gBack">← Save &amp; back to menu</button><button id="gRev">🔊 Rev engine</button><button id="gRand">🎲 Random design</button><button id="gTest">Test drive</button><button id="gRace">Race it!</button></div></div>
+<div id="rotate"><b>⟳</b>Turn your phone sideways for the best view</div>
+<div id="mp"><div class="set">
+  <h2>ONLINE MULTIPLAYER</h2>
+  <div id="mpStart"><p>Race your friends live. One person creates a room and shares the 6-digit code; everyone else types it in. Everyone needs to have this game opened from the same link while signed in.</p>
+   <label for="mpName">Your driver name</label><input id="mpName" maxlength="16" placeholder="e.g. Sam">
+   <div class="mpg"><div><h4>Create a room</h4><p>You'll be the host: pick the track, laps, weather and NPCs.</p><button class="go" id="mpCreate">Create room</button></div>
+    <div><h4>Join a room</h4><label for="mpCode">Room code</label><input id="mpCode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"><button class="go" id="mpJoin">Join</button></div></div>
+   <button class="opt" id="mpBack">← Back to menu</button></div>
+  <div id="mpLobby" style="display:none">
+   <div class="mpcode"><div><small>ROOM CODE</small><br><b id="mpCodeBig"></b></div><small>Tell your friends this code. They choose Online multiplayer, then Join.</small><button class="opt" id="mpCopy">Copy</button></div>
+   <h3>Drivers in the room</h3><div id="mpPlayers"></div>
+   <div id="mpHostBox"><div class="mpg"><div><h4>Race settings</h4><label for="mpTrk">Circuit</label><select id="mpTrk"></select>
+     <label for="mpLaps">Laps</label><select id="mpLaps"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select>
+     <label for="mpWx">Weather</label><select id="mpWx"><option value="dry">Dry</option><option value="rain">Rain</option></select></div>
+    <div><h4>NPC drivers</h4><div id="mpNpcs"></div><button class="opt" id="mpAddNpc">+ Add NPC</button><small id="mpCount"></small></div></div>
+    <button class="go" id="mpGo">Start race for everyone</button></div>
+   <div id="mpGuestBox"><p id="mpGuestInfo">Waiting for the host…</p></div>
+   <button class="opt" id="mpLeave">Leave room</button></div>
+  <div id="mpStatus" role="status"></div></div></div>
+<div id="intro"><b id="inTitle"></b><span id="inSub"></span><small>Tap or press any key to skip</small></div>
+<div id="podium"><div id="podNames"></div><button id="podSkip">Continue to results</button></div>
+<div id="hl"><div id="hlTag">HIGHLIGHTS</div><button id="hlSkip">Skip to full replay</button>
+  <div id="hlCap"><i>LAP 1</i><b>Race start</b><span></span></div>
+  <div id="hlProg"><div><div id="hlBar"></div></div><span id="hlTime">0s / 30s</span></div>
+  <div id="hlTitle"><small>RACE HIGHLIGHTS</small><b>BEST MOMENTS</b><span id="hlT1"></span><span id="hlT2"></span></div>
+  <div id="hlWipe"></div>
+  <div id="hlEnd"><b>That's the race</b><div><button class="go" id="hlAgain">Watch again</button><button class="opt" id="hlFull">Full replay</button><button class="opt" id="hlExit">Back to results</button></div></div>
+</div>
+<div id="rbar" class="box">
+  <div id="rinfo">REPLAY</div>
+  <button id="rplay" aria-label="Play or pause">❚❚</button><input id="rslider" type="range" min="0" max="1" step="0.01" aria-label="Replay position">
+  <button id="rspeed">1×</button><button id="rcam">TV cameras</button><button id="rfocus" style="border-color:#fff">You</button><button id="rexit">Exit</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="tracks.js"></script>
+<script src="particles.js"></script>
+<script src="music.js"></script>
+<script src="cars.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
