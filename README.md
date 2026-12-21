@@ -8,6 +8,7 @@ All teams, drivers, circuits, sponsors and music are made up for this game.
 
 - Draw your own circuit: drag corners, tap the road to add one, remove, smooth, resize, undo
 - Pick the scenery, start from a shape or roll a random layout
+- No length limit: from tiny loops to 50+ km monsters (try the Mega preset and press Bigger)
 - Checks for tight corners and crossings; race it in any mode except the championship
 - Hosts can race their own tracks online: the layout is sent to everyone in the room
 - Delete tracks you no longer want
@@ -18,6 +19,10 @@ All teams, drivers, circuits, sponsors and music are made up for this game.
 - Shader sky with sun glow and drifting clouds, ridged mountains with snow caps, layered trees
 - Detailed asphalt, mown grass and kerb textures; carbon-fibre parts, lettered tyres and spoked wheels
 - Rounded crowd and pit-crew figures with helmets and visors
+
+## Super fast car
+
+- In the Garage press ⚡ Super fast car for the Hyperion X (over 700 km/h), or switch any car to ⚡ HYPER mode
 
 ## Pit stops
 

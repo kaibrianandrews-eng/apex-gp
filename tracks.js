@@ -177,15 +177,16 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 b2=mix(bot,top,.22);ve
  #include <tonemapping_fragment>
  #include <encodings_fragment>
 }`});disp.push(skyM);
- const skyG=new THREE.SphereGeometry(6000,40,20);disp.push(skyG);const sky=add(new THREE.Mesh(skyG,skyM));sky.renderOrder=-1;sky.frustumCulled=false;
+ const skyGrp=add(new THREE.Group());const skyG=new THREE.SphereGeometry(6000,40,20);disp.push(skyG);const sky=new THREE.Mesh(skyG,skyM);skyGrp.add(sky);sky.renderOrder=-1;sky.frustumCulled=false;
  const sunM=new THREE.MeshBasicMaterial({color:def.theme=='night'?0xe8eeff:def.theme=='sunset'?0xffd08a:0xfffbe8,fog:false});disp.push(sunM);
- const sunDisc=add(new THREE.Mesh(new THREE.CircleGeometry(def.theme=='sunset'?170:110,32),sunM));sunDisc.visible=def.theme=='night';sunDisc.position.copy(sd).multiplyScalar(5500);if(def.theme=='night')sunDisc.position.set(-2500,2600,-3000);sunDisc.lookAt(0,0,0);
+ const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(def.theme=='sunset'?170:110,32),sunM);skyGrp.add(sunDisc);sunDisc.visible=def.theme=='night';sunDisc.position.copy(sd).multiplyScalar(5500);if(def.theme=='night')sunDisc.position.set(-2500,2600,-3000);sunDisc.lookAt(0,0,0);
  const envScene=new THREE.Scene();envScene.add(mkSky(50));{const s2=new THREE.Mesh(new THREE.CircleGeometry(3,16),sunM);s2.position.copy(sd).multiplyScalar(45);s2.lookAt(0,0,0);envScene.add(s2)}
  if(th.stars){const pts=[];for(let i=0;i<1600;i++){const a=Math.random()*Math.PI*2,e=Math.random()*.9+.05;pts.push(Math.cos(a)*Math.cos(e)*5000,Math.sin(e)*5000,Math.sin(a)*Math.cos(e)*5000)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));disp.push(g);const m=new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false});disp.push(m);add(new THREE.Points(g,m))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));disp.push(g);const m=new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false});disp.push(m);skyGrp.add(new THREE.Points(g,m))}
 
  /* ground & surfaces */
- const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(12000,12000),mLam({map:texGrass})));ground.rotation.x=-Math.PI/2;ground.position.y=-.05;ground.receiveShadow=true;disp.push(ground.geometry);
+ let EXT=0;for(let i=0;i<N;i+=4)EXT=Math.max(EXT,Math.abs(PX[i]),Math.abs(PZ[i]));const GS=Math.max(12000,(EXT+3500)*2);if(GS>12000)texGrass.repeat.set(GS/109,GS/109);
+ const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(GS,GS),mLam({map:texGrass})));ground.rotation.x=-Math.PI/2;ground.position.y=-.05;ground.receiveShadow=true;disp.push(ground.geometry);
  const inPitZ=i=>{const s=sg(i);return s>PIT.IN&&s<PIT.OUT};
  const lw=i=>{const s=sg(i),a=PIT.IN-40,b=PIT.OUT+40,o=-(HW+11),inn=-(HW+16.5);if(s<a-40||s>b+40)return o;if(s<a)return o+(inn-o)*((s-(a-40))/40);if(s>b)return inn+(o-inn)*((s-b)/40);return inn};
  strip(-HW-6,HW+6,.01,mLam({map:texRun,side:DS}),8);
@@ -326,15 +327,18 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 b2=mix(bot,top,.22);ve
  {let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(let i=0;i<N;i++){a0=Math.min(a0,PX[i]);a1=Math.max(a1,PX[i]);b0=Math.min(b0,PZ[i]);b1=Math.max(b1,PZ[i])}
   const inside=(x,z)=>{let c=false;for(let i=0,j=N-1;i<N;j=i++){if(((PZ[i]>z)!=(PZ[j]>z))&&(x<(PX[j]-PX[i])*(z-PZ[i])/(PZ[j]-PZ[i])+PX[i]))c=!c}return c};
   const md=(x,z)=>{let m=1e9;for(let i=0;i<N;i+=4){const d=Math.hypot(x-PX[i],z-PZ[i]);if(d<m)m=d}return m};
-  let best=null,bd=0;for(let x=a0;x<=a1;x+=18)for(let z=b0;z<=b1;z+=18){if(!inside(x,z))continue;let d=md(x,z);
-   for(const st of stands){if(Math.hypot(x-st.x,z-st.z)<45)d=Math.min(d,20)}if(d>bd){bd=d;best=[x,z]}}
+  // coarse search scaled to the track size, then a fine search around the best spot (keeps huge custom tracks fast)
+  let best=null,bd=0;const STP=Math.max(18,Math.sqrt((a1-a0)*(b1-b0)/2500));
+  const tryAt=(x,z)=>{if(!inside(x,z))return;let d=md(x,z);for(const st of stands){if(Math.hypot(x-st.x,z-st.z)<45)d=Math.min(d,20)}if(d>bd){bd=d;best=[x,z]}};
+  for(let x=a0;x<=a1;x+=STP)for(let z=b0;z<=b1;z+=STP)tryAt(x,z);
+  if(best&&STP>18){const[bx,bz]=best;for(let x=bx-STP;x<=bx+STP;x+=18)for(let z=bz-STP;z<=bz+STP;z+=18)tryAt(x,z)}
   if(best&&bd>HW+22){const [x,z]=best;skyPos=best;const t=new THREE.Group();t.position.set(x,0,z);add(t);
    const W=mStd({color:0xf4f5f7,roughness:.45}),R=mStd({color:0xe10600,roughness:.4}),D=mStd({color:0x23262d,metalness:.5}),GL=mStd({color:0xa9d2ec,transparent:true,opacity:.3,metalness:.6,roughness:.05,depthWrite:false,side:DS});
    const C=(r1,r2,h,y,m,open,seg)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg||32,1,!!open),m);o.position.y=y;o.castShadow=m!==GL;t.add(o);disp.push(o.geometry);return o};
    const plaza=new THREE.Mesh(new THREE.CircleGeometry(16,40),mStd({color:0xc9ccd2,roughness:.9}));plaza.rotation.x=-Math.PI/2;plaza.position.y=.03;t.add(plaza);disp.push(plaza.geometry);
    C(5.5,7,3,1.5,D);C(2.4,4.6,118,60,W);
    for(let y=20;y<118;y+=20){const r=new THREE.Mesh(new THREE.TorusGeometry(2.4+(118-y)/118*2.2,.35,8,32),R);r.rotation.x=Math.PI/2;r.position.y=y;t.add(r);disp.push(r.geometry)}
-   const bt=T_(A.sponsorTex(A.TRACK_SP[A.TRACKS.indexOf(def)%A.TRACK_SP.length],512,96));bt.repeat.set(3,1);C(3.4,3.4,3.2,114,mLam({map:bt}),1);
+   const bt=T_(A.sponsorTex(A.TRACK_SP[Math.max(0,A.TRACKS.indexOf(def))%A.TRACK_SP.length],512,96));bt.repeat.set(3,1);C(3.4,3.4,3.2,114,mLam({map:bt}),1);
    skyPod=new THREE.Group();skyPod.position.y=119;t.add(skyPod);
    const P=(geo,m,y,rx)=>{const o=new THREE.Mesh(geo,m);o.position.y=y||0;if(rx)o.rotation.x=rx;skyPod.add(o);disp.push(geo);return o};
    P(new THREE.CylinderGeometry(6.5,6.5,.25,40),GL,.6);P(new THREE.CylinderGeometry(4,2.4,1.2,24,1,true),W,-.2);P(new THREE.CylinderGeometry(6.6,6.6,1.15,40,1,true),GL,1.4);P(new THREE.TorusGeometry(6.6,.08,6,48),D,2,Math.PI/2);
@@ -388,7 +392,7 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 b2=mix(bot,top,.22);ve
   const p=new THREE.Mesh(new THREE.PlaneGeometry(9,2.3),m);p.rotation.x=-Math.PI/2;p.rotation.z=-ANG[i]+(side>0?Math.PI:0);p.position.set(PX[i]+NX[i]*lat,.03,PZ[i]+NZ[i]*lat);add(p);disp.push(p.geometry);k++}}
  /* sponsor blimp */
  const blimp=new THREE.Group();{const env=new THREE.Mesh(new THREE.SphereGeometry(1,28,16),mStd({color:0xf2f4f7,roughness:.5}));env.scale.set(34,9,9);env.castShadow=true;blimp.add(env);disp.push(env.geometry);
-  const bsp=A.TRACK_SP[A.TRACKS.indexOf(def)%A.TRACK_SP.length];const lm=mLam({map:T_(A.sponsorTex(bsp,1024,256)),side:DS});
+  const bsp=A.TRACK_SP[Math.max(0,A.TRACKS.indexOf(def))%A.TRACK_SP.length];const lm=mLam({map:T_(A.sponsorTex(bsp,1024,256)),side:DS});
   for(const z of [9.05,-9.05]){const p=new THREE.Mesh(new THREE.PlaneGeometry(36,8.5),lm);p.position.z=z*.98;if(z<0)p.rotation.y=Math.PI;p.scale.set(.82,.82,1);blimp.add(p);disp.push(p.geometry)}
   const gon=new THREE.Mesh(new THREE.BoxGeometry(8,2.4,3),mStd({color:0x30343c}));gon.position.y=-9.6;blimp.add(gon);disp.push(gon.geometry);
   const finG=new THREE.BoxGeometry(6,6,.4);disp.push(finG);for(const r of [0,Math.PI/2,Math.PI,-Math.PI/2]){const f=new THREE.Mesh(finG,mStd({color:0xe10600}));f.position.x=-30;f.rotation.x=r;f.translateY(6);blimp.add(f)}
@@ -412,9 +416,9 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 b2=mix(bot,top,.22);ve
  /* scenery */
  let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9;for(let i=0;i<N;i++){mnx=Math.min(mnx,PX[i]);mxx=Math.max(mxx,PX[i]);mnz=Math.min(mnz,PZ[i]);mxz=Math.max(mxz,PZ[i])}
  const cx=(mnx+mxx)/2,cz=(mnz+mxz)/2;
- const seaZ=mnz-190;
- if(th.sea){const sea=add(new THREE.Mesh(new THREE.PlaneGeometry(14000,5000),mStd({color:0x2a5f8a,roughness:.12,metalness:.2})));sea.rotation.x=-Math.PI/2;sea.position.set(cx,-.02,seaZ-2500);disp.push(sea.geometry);
-  const sand=add(new THREE.Mesh(new THREE.PlaneGeometry(14000,70),mLam({color:0xe2cfa4})));sand.rotation.x=-Math.PI/2;sand.position.set(cx,-.03,seaZ+30);disp.push(sand.geometry);
+ const seaZ=mnz-190,SW=Math.max(14000,mxx-mnx+8000),MR=Math.max(2200,Math.hypot(mxx-mnx,mxz-mnz)/2+1300);
+ if(th.sea){const sea=add(new THREE.Mesh(new THREE.PlaneGeometry(SW,5000),mStd({color:0x2a5f8a,roughness:.12,metalness:.2})));sea.rotation.x=-Math.PI/2;sea.position.set(cx,-.02,seaZ-2500);disp.push(sea.geometry);
+  const sand=add(new THREE.Mesh(new THREE.PlaneGeometry(SW,70),mLam({color:0xe2cfa4})));sand.rotation.x=-Math.PI/2;sand.position.set(cx,-.03,seaZ+30);disp.push(sand.geometry);
   const hull=new THREE.BoxGeometry(14,2,4),mast=new THREE.CylinderGeometry(.15,.15,16,5),wm2=mLam({color:0xffffff});disp.push(hull,mast);
   for(let k=0;k<14;k++){const g=new THREE.Group(),h=new THREE.Mesh(hull,wm2);h.position.y=.6;g.add(h);const m=new THREE.Mesh(mast,wm2);m.position.y=8;g.add(m);g.position.set(cx-900+Math.random()*1800,0,seaZ-80-Math.random()*600);g.rotation.y=Math.random()*3;add(g)}}
  let lake=null;
@@ -460,8 +464,8 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 b2=mix(bot,top,.22);ve
   if(mt=='snow'){const gs=[0,1,2].map(k=>peak(k*13.7,1,0x5d646e,0x8d939c));geo=gs[0];geo.variants=gs;mat=mLam({vertexColors:true})}
   else if(mt=='mesa'){geo=new THREE.CylinderGeometry(.75,1,1,8);geo.translate(0,.5,0);mat=mLam({color:0xb8653a})}
   else{const lo=th.trees==2?0x6e6a48:th.trees==5?0x2c4f2c:0x4f6c5a,hi=th.trees==2?0xa39f78:th.trees==5?0x55804e:0x8aa494;const gs=[0,1,2].map(k=>peak(k*7.3+2,0,lo,hi));geo=gs[0];geo.variants=gs;mat=mLam({vertexColors:true})}
-  if(!geo.variants)disp.push(geo);const n=mt=='snow'?40:mt=='mesa'?34:46;
-  for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rng(-.05,.05),r=rng(2200,3000),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(th.sea&&z<seaZ)continue;
+  if(!geo.variants)disp.push(geo);const n=Math.round((mt=='snow'?40:mt=='mesa'?34:46)*Math.min(4,MR/2600));
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rng(-.05,.05),r=rng(MR,MR+800),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(th.sea&&z<seaZ)continue;
    const hh=mt=='snow'?rng(450,950):mt=='mesa'?rng(90,260):rng(180,600),w=mt=='mesa'?rng(150,420):hh*rng(1.2,1.8);
    const o=add(new THREE.Mesh(geo.variants?geo.variants[i%3]:geo,mat));o.position.set(x,-10,z);o.scale.set(w,hh,w);o.rotation.y=Math.random()*6.28}}
  const turbines=[];
@@ -483,7 +487,7 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 b2=mix(bot,top,.22);ve
   poles.forEach((p,i)=>{m.makeTranslation(p[0],0,p[1]);pm.setMatrixAt(i,m);lm.setMatrixAt(i,m)});add(pm);add(lm)}
 
  function dispose(){scene.remove(group);disp.forEach(d=>d.dispose&&d.dispose())}
- return{skyU,inTun,tunnel:tun,def,th,L,N,ds,PX,PZ,NX,NZ,ANG,KS,VP,LINE,corners,sg,idxOf,lw,inPitZ,boxes,cams,lightMats,envScene,crowdUpdate,stands,
+ return{skyGrp,skyU,inTun,tunnel:tun,def,th,L,N,ds,PX,PZ,NX,NZ,ANG,KS,VP,LINE,corners,sg,idxOf,lw,inPitZ,boxes,cams,lightMats,envScene,crowdUpdate,stands,
   hasSky:!!skyPos,drsA:30,drsB:Math.max(120,straightEnd-60),dispose,flags,cheq,bounds:[mnx,mxx,mnz,mxz]};
 };
 

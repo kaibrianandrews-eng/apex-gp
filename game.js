@@ -27,7 +27,7 @@ const DIFFS=[['Amateur',.86],['Pro',.925],['Legend',.975]];
 const NB=A.NBUILT=A.TRACKS.length;
 const TB_THEMES=[['day','Forest · day'],['sunset','Coast · sunset'],['night','City · night'],['desert','Desert · midday'],['alpine','Alps · lake'],['jungle','Jungle · humid'],['dusk','Harbour · dusk'],['winter','Snow · winter'],['blossom','Blossom · spring'],['plains','Prairie · open']];
 const tbTag=th=>((TB_THEMES.find(t=>t[0]==th)||TB_THEMES[0])[1])+' · Custom';
-const okCp=cp=>Array.isArray(cp)&&cp.length>=5&&cp.length<=40&&cp.every(p=>Array.isArray(p)&&p.length==2&&p.every(v=>typeof v=='number'&&isFinite(v)&&Math.abs(v)<=3000));
+const okCp=cp=>Array.isArray(cp)&&cp.length>=5&&cp.length<=200&&cp.every(p=>Array.isArray(p)&&p.length==2&&p.every(v=>typeof v=='number'&&isFinite(v)&&Math.abs(v)<=60000));
 const toDef=t=>({id:t.id,name:String(t.name||'My Circuit').slice(0,28),tag:tbTag(t.theme),theme:A.THEMES[t.theme]&&t.theme!='tunnel'?t.theme:'day',sc:1,cp:t.cp.map(p=>[Math.round(p[0]),Math.round(p[1])]),custom:1,v:t.v||1});
 let MYTR=[];try{MYTR=(JSON.parse(localStorage.getItem('apexgp_trk')||'[]')||[]).filter(t=>t&&typeof t.id=='string'&&okCp(t.cp))}catch(e){MYTR=[]}
 MYTR.forEach(t=>A.TRACKS.push(toDef(t)));
@@ -168,7 +168,7 @@ function setupPost(){if(CMP){CMP.renderTarget1.dispose();CMP.renderTarget2.dispo
 function sizePost(){if(!CMP)return;const pr=R.getPixelRatio();CMP.setPixelRatio(pr);CMP.setSize(innerWidth,innerHeight);
  if(fxaaP)fxaaP.uniforms.resolution.value.set(1/(innerWidth*pr),1/(innerHeight*pr));gradeP.uniforms.res.value.set(innerWidth*pr,innerHeight*pr)}
 // one place that draws the world each frame
-function rend(tsec,spd){if(!postInit){postInit=true;setupPost()}if(T&&T.skyU)T.skyU.t.value=performance.now()/1000;
+function rend(tsec,spd){if(!postInit){postInit=true;setupPost()}if(T&&T.skyGrp)T.skyGrp.position.set(cam.position.x,0,cam.position.z);if(T&&T.skyU)T.skyU.t.value=performance.now()/1000;
  if(!CMP){R.render(scene,cam);return}
  const want=(A.GQ==2&&spd>0)?clamp((spd-60)/40,0,1)*.035:0;speedBlur+=(want-speedBlur)*.08;gradeP.uniforms.blur.value=speedBlur;gradeP.uniforms.time.value=(performance.now()%10000)/7;
  if(bloomP)bloomP.strength=T&&T.th&&(T.th.stars||T.def.theme=='tunnel')?.6:.32;
@@ -178,6 +178,7 @@ const TB={cv:$('tbCv'),ed:null,sel:-1,view:{x:0,z:-150,s:.5},drag:null,hist:[],v
 const TB_SHAPES={classic:['Classic',[[0,0],[360,0],[560,-40],[640,-200],[540,-360],[300,-380],[100,-300],[-100,-380],[-320,-330],[-470,-180],[-460,-50],[-300,0]]],
  oval:['Speed oval',[[0,0],[360,0],[700,60],[830,300],[700,540],[360,610],[0,610],[-340,610],[-660,540],[-790,300],[-650,70],[-300,0]]],
  twisty:['Twisty',[[0,0],[360,0],[520,-60],[520,-200],[400,-260],[300,-200],[200,-280],[240,-420],[120,-520],[-40,-470],[-60,-340],[-180,-300],[-320,-380],[-460,-300],[-440,-140],[-460,-40],[-300,0]]],
+ mega:['Mega 33 km',[[0,0],[360,0],[3000,-200],[6000,-1500],[7000,-4000],[5500,-6500],[2000,-7200],[-1500,-6800],[-4500,-5500],[-6200,-3000],[-5200,-800],[-2500,-60],[-300,0]]],
  small:['Small loop',[[0,0],[360,0],[520,-100],[520,-300],[360,-420],[0,-420],[-300,-420],[-480,-300],[-480,-100],[-300,0]]]};
 const LOCK=(cp,k)=>k==0||k==1||k==cp.length-1;
 function tbCurve(cp){return new THREE.CatmullRomCurve3(cp.map(p=>new THREE.Vector3(p[0],0,p[1])),true,'centripetal')}
@@ -186,7 +187,6 @@ function tbValidate(cp){const cv=tbCurve(cp),L=cv.getLength(),N=Math.max(60,Math
  for(let i=0;i<N;i++){X[i]=sp[i].x;Z[i]=sp[i].z}for(let i=0;i<N;i++){const a=(i+1)%N,b=(i-1+N)%N;AN[i]=Math.atan2(Z[a]-Z[b],X[a]-X[b])}
  for(let i=0;i<N;i++)K[i]=wr(AN[(i+1)%N]-AN[(i-1+N)%N])/(2*ds);for(let i=0;i<N;i++){let s=0;for(let d=-5;d<=5;d++)s+=K[(i+d+N)%N];KS[i]=s/11}
  const iss=[],mark=(i,msg)=>{if(!iss.some(o=>o.msg==msg&&Math.hypot(o.x-X[i],o.z-Z[i])<80))iss.push({x:X[i],z:Z[i],msg})};
- if(L<1500)iss.push({msg:'Too short: make it at least 1.5 km'});if(L>9000)iss.push({msg:'Too long: keep it under 9 km'});
  for(let i=0;i<N;i++)if(Math.abs(KS[i])>1/16)mark(i,'Corner too tight');
  const cell=45,G=new Map();for(let i=0;i<N;i++){const k=Math.floor(X[i]/cell)+','+Math.floor(Z[i]/cell);(G.get(k)||G.set(k,[]).get(k)).push(i)}
  const gap=Math.ceil(140/ds);for(let i=0;i<N;i+=2){const cx=Math.floor(X[i]/cell),cz=Math.floor(Z[i]/cell);let hit=false;
@@ -198,16 +198,16 @@ function tbValidate(cp){const cv=tbCurve(cp),L=cv.getLength(),N=Math.max(60,Math
  return{L,N,X,Z,turns,straight:lng*ds,iss,ok:!iss.length}}
 function tbFit(){const cp=TB.ed.cp;let a=1e9,b=-1e9,c=1e9,d=-1e9;cp.forEach(p=>{a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])});
  const r=TB.cv.getBoundingClientRect(),panel=innerWidth>820?Math.min(380,innerWidth*.34)+24:0,W=r.width-panel-80,H=innerWidth>820?r.height-160:r.height*.55-90;
- TB.view.s=clamp(Math.min(W/(b-a+200),H/(d-c+200)),.05,3);TB.view.x=(a+b)/2+panel/2/TB.view.s;TB.view.z=(c+d)/2+(innerWidth>820?0:r.height*.2/TB.view.s);tbDraw()}
+ TB.view.s=clamp(Math.min(W/(b-a+200),H/(d-c+200)),.002,3);TB.view.x=(a+b)/2+panel/2/TB.view.s;TB.view.z=(c+d)/2+(innerWidth>820?0:r.height*.2/TB.view.s);tbDraw()}
 const tbW2S=(x,z)=>{const r=TB.cv.getBoundingClientRect();return[(x-TB.view.x)*TB.view.s+r.width/2,(z-TB.view.z)*TB.view.s+r.height/2]};
 const tbS2W=(sx,sy)=>{const r=TB.cv.getBoundingClientRect();return[(sx-r.width/2)/TB.view.s+TB.view.x,(sy-r.height/2)/TB.view.s+TB.view.z]};
 function tbDraw(){const c=TB.cv,r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);if(c.width!=Math.round(r.width*dpr)||c.height!=Math.round(r.height*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=r.height,v=TB.view,ed=TB.ed;
  g.fillStyle='#14161b';g.fillRect(0,0,W,H);
  // grid: 100 m squares
- const step=v.s<.12?500:100;const[x0,z0]=tbS2W(0,0),[x1,z1]=tbS2W(W,H);
- for(let x=Math.floor(x0/step)*step;x<=x1;x+=step){const sx=tbW2S(x,0)[0];g.strokeStyle=x%500==0?'#262a33':'#1c1f26';g.lineWidth=1;g.beginPath();g.moveTo(sx,0);g.lineTo(sx,H);g.stroke()}
- for(let z=Math.floor(z0/step)*step;z<=z1;z+=step){const sy=tbW2S(0,z)[1];g.strokeStyle=z%500==0?'#262a33':'#1c1f26';g.beginPath();g.moveTo(0,sy);g.lineTo(W,sy);g.stroke()}
+ const step=v.s<.012?5000:v.s<.04?1000:v.s<.12?500:100;const[x0,z0]=tbS2W(0,0),[x1,z1]=tbS2W(W,H);
+ for(let x=Math.floor(x0/step)*step;x<=x1;x+=step){const sx=tbW2S(x,0)[0];g.strokeStyle=x%(step*5)==0?'#262a33':'#1c1f26';g.lineWidth=1;g.beginPath();g.moveTo(sx,0);g.lineTo(sx,H);g.stroke()}
+ for(let z=Math.floor(z0/step)*step;z<=z1;z+=step){const sy=tbW2S(0,z)[1];g.strokeStyle=z%(step*5)==0?'#262a33':'#1c1f26';g.beginPath();g.moveTo(0,sy);g.lineTo(W,sy);g.stroke()}
  const V=TB.val;if(!V)return;const N=V.N,P=i=>tbW2S(V.X[i%N],V.Z[i%N]);
  const path=()=>{g.beginPath();for(let i=0;i<=N;i++){const[a,b]=P(i);i?g.lineTo(a,b):g.moveTo(a,b)}};
  g.lineJoin='round';g.lineCap='round';
@@ -228,8 +228,8 @@ function tbDraw(){const c=TB.cv,r=c.getBoundingClientRect(),dpr=Math.min(2,devic
  ed.cp.forEach((p,k)=>{const[a,b]=tbW2S(p[0],p[1]),lk=LOCK(ed.cp,k);g.lineWidth=3;
   if(lk){g.fillStyle='#9aa0ad';g.strokeStyle='#fff';g.lineWidth=2;g.fillRect(a-7,b-7,14,14);g.strokeRect(a-7,b-7,14,14)}else{g.fillStyle=k==TB.sel?'#ffd400':'#fff';g.strokeStyle=k==TB.sel?'#111':'#e10600';g.beginPath();g.arc(a,b,k==TB.sel?11:9,0,7);g.fill();g.stroke()}});
  // scale bar
- const bar=v.s<.12?1000:v.s<.4?500:100,bw=bar*v.s;g.fillStyle='rgba(255,255,255,.7)';g.fillRect(80,H-96,bw,3);g.font='600 12px Barlow,sans-serif';g.fillText(bar>=1000?bar/1000+' km':bar+' m',80,H-104)}
-function tbInfo(){const V=TB.val;$('tbStats').innerHTML=`<div><em>${(V.L/1000).toFixed(2)} km</em><span>Length</span></div><div><em>${V.turns}</em><span>Corners</span></div><div><em>${Math.round(V.straight)} m</em><span>Longest straight</span></div>`;
+ const bar=v.s<.006?20000:v.s<.02?5000:v.s<.12?1000:v.s<.4?500:100,bw=bar*v.s;g.fillStyle='rgba(255,255,255,.7)';g.fillRect(80,H-96,bw,3);g.font='600 12px Barlow,sans-serif';g.fillText(bar>=1000?bar/1000+' km':bar+' m',80,H-104)}
+function tbInfo(){const V=TB.val;$('tbStats').innerHTML=`<div><em>${V.L>=100000?Math.round(V.L/1000):(V.L/1000).toFixed(2)} km</em><span>Length</span></div><div><em>${V.turns}</em><span>Corners</span></div><div><em>${V.straight>=1000?(V.straight/1000).toFixed(1)+' km':Math.round(V.straight)+' m'}</em><span>Longest straight</span></div>`;
  $('tbMsg').innerHTML=V.ok?'<span class="ok">✓ Ready to race</span>':V.iss.map(o=>`<span class="bad">⚠ ${esc(o.msg)}</span>`).filter((v,i,a)=>a.indexOf(v)==i).join('')}
 function tbUpd(full){TB.val=tbValidate(TB.ed.cp);tbDraw();if(full!==false)tbInfo()}
 function tbPush(){TB.hist.push(JSON.stringify(TB.ed.cp));if(TB.hist.length>60)TB.hist.shift();TB.dirty=true}
@@ -261,7 +261,7 @@ let tbTT=0;function tbToast(t){const el=$('tbToast');el.textContent=t;el.classLi
 function tbHit(sx,sy){const cp=TB.ed.cp;let best=-1,bd=20;cp.forEach((p,k)=>{const[a,b]=tbW2S(p[0],p[1]),d=Math.hypot(a-sx,b-sy);if(d<bd){bd=d;best=k}});return best}
 function tbInsertAt(sx,sy){const cp=TB.ed.cp,n=cp.length,cv=tbCurve(cp),M=n*40;let bu=-1,bd=Math.max(14,HW*TB.view.s+10);
  for(let i=0;i<M;i++){const u=i/M,p=cv.getPoint(u),[a,b]=tbW2S(p.x,p.z),d=Math.hypot(a-sx,b-sy);if(d<bd){bd=d;bu=u}}
- if(bu<0)return -1;const seg=Math.floor(bu*n);if(seg==0||seg==n-1){tbToast('The start straight stays straight');return -2}if(n>=40){tbToast('That is the maximum number of corners');return -2}
+ if(bu<0)return -1;const seg=Math.floor(bu*n);if(seg==0||seg==n-1){tbToast('The start straight stays straight');return -2}if(n>=200){tbToast('That is the maximum number of corners');return -2}
  const[x,z]=tbS2W(sx,sy);tbPush();cp.splice(seg+1,0,[x,z]);return seg+1}
 const tbPt=e=>{const r=TB.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 const tbPtrs=new Map();
@@ -271,16 +271,16 @@ TB.cv.addEventListener('pointerdown',e=>{TB.cv.setPointerCapture(e.pointerId);co
  const ins=tbInsertAt(x,y);if(ins>=0){TB.sel=ins;TB.drag={pt:ins};tbUpd();return}
  TB.sel=-1;TB.drag={pan:[x,y,TB.view.x,TB.view.z]};tbDraw()});
 TB.cv.addEventListener('pointermove',e=>{if(!TB.drag||!tbPtrs.has(e.pointerId))return;const[x,y]=tbPt(e);tbPtrs.set(e.pointerId,[x,y]);const d=TB.drag;
- if(d.pinch&&tbPtrs.size==2){const[p1,p2]=[...tbPtrs.values()];TB.view.s=clamp(d.s0*Math.hypot(p1[0]-p2[0],p1[1]-p2[1])/d.pinch,.05,3);tbDraw();return}
- if(d.pt!=null){const[wx,wz]=tbS2W(x,y);TB.ed.cp[d.pt]=[clamp(wx,-2900,2900),clamp(wz,-2900,2900)];tbUpd(false);return}
+ if(d.pinch&&tbPtrs.size==2){const[p1,p2]=[...tbPtrs.values()];TB.view.s=clamp(d.s0*Math.hypot(p1[0]-p2[0],p1[1]-p2[1])/d.pinch,.002,3);tbDraw();return}
+ if(d.pt!=null){const[wx,wz]=tbS2W(x,y);TB.ed.cp[d.pt]=[clamp(wx,-50000,50000),clamp(wz,-50000,50000)];tbUpd(false);return}
  if(d.pan){TB.view.x=d.pan[2]-(x-d.pan[0])/TB.view.s;TB.view.z=d.pan[3]-(y-d.pan[1])/TB.view.s;tbDraw()}});
 const tbUp=e=>{tbPtrs.delete(e.pointerId);if(TB.drag&&TB.drag.pt!=null)tbInfo();if(tbPtrs.size==0)TB.drag=null};
 TB.cv.addEventListener('pointerup',tbUp);TB.cv.addEventListener('pointercancel',tbUp);
-TB.cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=tbPt(e),[wx,wz]=tbS2W(x,y);TB.view.s=clamp(TB.view.s*Math.exp(-e.deltaY*.0015),.05,3);const[nx,nz]=tbS2W(x,y);TB.view.x+=wx-nx;TB.view.z+=wz-nz;tbDraw()},{passive:false});
-$('tbZin').onclick=()=>{TB.view.s=clamp(TB.view.s*1.25,.05,3);tbDraw()};$('tbZout').onclick=()=>{TB.view.s=clamp(TB.view.s/1.25,.05,3);tbDraw()};$('tbFit').onclick=tbFit;
+TB.cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=tbPt(e),[wx,wz]=tbS2W(x,y);TB.view.s=clamp(TB.view.s*Math.exp(-e.deltaY*.0015),.002,3);const[nx,nz]=tbS2W(x,y);TB.view.x+=wx-nx;TB.view.z+=wz-nz;tbDraw()},{passive:false});
+$('tbZin').onclick=()=>{TB.view.s=clamp(TB.view.s*1.25,.002,3);tbDraw()};$('tbZout').onclick=()=>{TB.view.s=clamp(TB.view.s/1.25,.002,3);tbDraw()};$('tbFit').onclick=tbFit;
 $('tbUndo').onclick=()=>{const h=TB.hist.pop();if(h){TB.ed.cp=JSON.parse(h);TB.sel=-1;tbUpd()}};
 $('tbRem').onclick=()=>{const k=TB.sel,cp=TB.ed.cp;if(k<0||LOCK(cp,k)){tbToast('Tap a white dot first');return}if(cp.length<=6){tbToast('A track needs at least 6 points');return}tbPush();cp.splice(k,1);TB.sel=-1;tbUpd()};
-$('tbSmooth').onclick=tbSmooth;$('tbBig').onclick=()=>tbScale(1.12);$('tbSmall').onclick=()=>tbScale(1/1.12);$('tbRand').onclick=tbRandom;
+$('tbSmooth').onclick=tbSmooth;$('tbBig').onclick=()=>tbScale(1.25);$('tbSmall').onclick=()=>tbScale(1/1.25);$('tbRand').onclick=tbRandom;
 $('tbName').oninput=e=>{TB.ed.name=e.target.value.slice(0,28);TB.dirty=true};
 $('tbPanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.th){TB.ed.theme=d.th;TB.dirty=true;tbList()}
@@ -418,12 +418,14 @@ const teamObj=ti=>(S.custom&&ti==S.team)?customTeam():TEAMS[ti];
 let customCar=null;
 function getCustomCar(){if(!customCar)customCar=A.makeCar(customTeam());return customCar}
 function disposeCar(g){if(!g)return;g.parent&&g.parent.remove(g);g.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.map&&m.map.dispose();m.dispose()})}})}
-function carMod(){const c=S.car,n=+c.engines||1,tb=+c.turbos||0,bt=+c.batt||1,rw=+c.rwings||1,fe=+c.fwel||3,six=+c.wheels==6,tw=+c.tyrew,rh=+c.ride,bl=+c.blen;
+function carMod0(){const c=S.car,n=+c.engines||1,tb=+c.turbos||0,bt=+c.batt||1,rw=+c.rwings||1,fe=+c.fwel||3,six=+c.wheels==6,tw=+c.tyrew,rh=+c.ride,bl=+c.blen;
  return{drag:[.86,1,1.14][c.aero]*[.97,1,1.03][c.pod]*(1+.05*(n-1))*(1+.06*(rw-1))*(1+.015*(fe-3))*(six?1.04:1)*[.95,1,1.07][tw]*[.98,1,1.03][rh],
   dfk:[.8,1,1.18][c.aero]*[.98,1,1.02][c.pod]*(1+.13*(rw-1))*(1+.03*(fe-3))*[1.06,1,.9][rh],
   pow:[1.05,1,.96][c.engine]*(1+.3*(n-1))*(1+.05*tb),ers:[1.25,1,.75][c.engine]*(1+.15*(n-1))/bt,gear:+c.gear,brk:[1,1.08][c.brakes]*(six?1.05:1),
   grip:[.94,1,1.07][tw]*(six?1.06:1),steer:[1.08,1,.92][bl],mass:798+75*(n-1)+12*tb+20*(bt-1)+(six?30:0)+[-10,0,15][bl]+[-4,0,8][tw],snd:c.snd||'v6'}}
-const DEFMOD={drag:1,dfk:1,pow:1,ers:1,gear:1,brk:1,grip:1,steer:1,mass:798,snd:'v6'};
+// HYPER mode: about 3x the power with slippery bodywork, plus extra grip, downforce and brakes so it still turns and stops
+function carModH(){const m=carMod0();if(+S.car.hyper){m.pow*=4.2;m.drag*=.7;m.dfk*=1.6;m.grip*=1.28;m.brk*=1.7;m.ers*=.5}return m}
+const carMod=carModH;const DEFMOD={drag:1,dfk:1,pow:1,ers:1,gear:1,brk:1,grip:1,steer:1,mass:798,snd:'v6'};
 function gearF(v,md){const k=Math.abs(v)*3.6;if(md.gear==0)return k<180?1.08:k>250?.96:1;if(md.gear==2)return k<150?.93:k>250?1.03:1;return 1}
 function carStats(){const m=carMod(),c=S.car,cl=x=>clamp(Math.round(x),3,100);
  const top=Math.cbrt(PH.POW*m.pow*(m.gear==2?1.03:m.gear==0?.96:1)/(PH.DRAG*m.drag))*3.6,acc=PH.POW*m.pow/m.mass*(m.gear==0?1.08:m.gear==2?.93:1),corn=PH.MU*m.grip*(1+PH.DFK*m.dfk*1600/m.mass/PH.G);
@@ -1101,21 +1103,21 @@ function garageScene(){if(gScene)return;gScene=new THREE.Scene();gScene.backgrou
 function garageCar(){if(gCar){gScene.remove(gCar)}if(customCar&&customCar!==gCar){}gCar=getCustomCar();gCar.visible=true;gCar.position.set(0,0,0);gCar.rotation.set(0,gRot,0);gCar.userData.setCompound&&gCar.userData.setCompound('#ffd100');gScene.add(gCar)}
 function rebuildCar(){clearTimeout(gT);gT=setTimeout(()=>{const old=customCar;customCar=null;garageCar();if(old&&old!==customCar)disposeCar(old);if(ghostCar){disposeCar(ghostCar);ghostCar=null}gStats();save()},90)}
 const GOPT={tyrew:[[0,'Narrow'],[1,'Standard'],[2,'Wide']],wsize:[[0,'Small'],[1,'Standard'],[2,'Big']],blen:[[0,'Short'],[1,'Standard'],[2,'Long']],ride:[[0,'Low'],[1,'Medium'],[2,'High']],
- snd:[['v6','V6 hybrid'],['v8','V8 roar'],['v10','V10 scream'],['v12','V12 howl'],['electric','Electric whine']],flames:[[1,'On'],[0,'Off']],wheels:[[4,'4 wheels'],[6,'6 wheels']],pattern:[['swoosh','Swoosh'],['stripes','Stripes'],['split','Split'],['chevron','Chevrons'],['fade','Fade'],['twotone','Two-tone'],['bolt','Lightning']],
+ hyper:[[0,'Normal'],[1,'⚡ HYPER']],snd:[['v6','V6 hybrid'],['v8','V8 roar'],['v10','V10 scream'],['v12','V12 howl'],['electric','Electric whine']],flames:[[1,'On'],[0,'Off']],wheels:[[4,'4 wheels'],[6,'6 wheels']],pattern:[['swoosh','Swoosh'],['stripes','Stripes'],['split','Split'],['chevron','Chevrons'],['fade','Fade'],['twotone','Two-tone'],['bolt','Lightning']],
  finish:[['gloss','Gloss'],['matte','Matte'],['metallic','Metallic'],['chrome','Chrome']],halo:[['carbon','Carbon'],['accent','Accent'],['body','Body colour']],
  aero:[[0,'Low drag'],[1,'Balanced'],[2,'High downforce']],engine:[[0,'Power'],[1,'Balanced'],[2,'Efficient']],gear:[[0,'Short'],[1,'Standard'],[2,'Long']],brakes:[[0,'Standard'],[1,'Carbon Pro']],pod:[[0,'Slim'],[1,'Standard'],[2,'Wide']],fin:[[1,'On'],[0,'Off']]};
-const GHELP={engines:'Each extra engine adds about 300 hp, but also weight, drag and battery use. You can see them bolted on.',turbos:'Turbochargers add 5% power each.',batt:'Extra ERS batteries make your boost last longer, but add weight.',rwings:'More rear wings = much more downforce for corners, but more drag.',fwel:'More front-wing elements add a little front grip.',wheels:'Six wheels: four small steering wheels at the front for extra grip and braking.',tyrew:'Wide tyres grip more but add drag.',blen:'Short cars turn quicker; long cars are more stable.',ride:'Run low for more downforce, high for less.',aero:'Low drag = faster on straights, less grip in corners. High downforce = the opposite.',engine:'Power mode is quicker but drains the battery faster. Efficient makes the battery last.',gear:'Short gears launch hard out of slow corners; long gears add top speed.',brakes:'Carbon Pro stops harder from high speed.',pod:'Slim pods cut drag; wide pods add a little grip.'};
+const GHELP={hyper:'HYPER turns this car into a rocket: about 4300 hp and over 600 km/h top speed, with extra grip and brakes. Brake very early!',engines:'Each extra engine adds about 300 hp, but also weight, drag and battery use. You can see them bolted on.',turbos:'Turbochargers add 5% power each.',batt:'Extra ERS batteries make your boost last longer, but add weight.',rwings:'More rear wings = much more downforce for corners, but more drag.',fwel:'More front-wing elements add a little front grip.',wheels:'Six wheels: four small steering wheels at the front for extra grip and braking.',tyrew:'Wide tyres grip more but add drag.',blen:'Short cars turn quicker; long cars are more stable.',ride:'Run low for more downforce, high for less.',aero:'Low drag = faster on straights, less grip in corners. High downforce = the opposite.',engine:'Power mode is quicker but drains the battery faster. Efficient makes the battery last.',gear:'Short gears launch hard out of slow corners; long gears add top speed.',brakes:'Carbon Pro stops harder from high speed.',pod:'Slim pods cut drag; wide pods add a little grip.'};
 const SW=['#ff3b30','#ff8a00','#ffd400','#2ecc71','#0b7d4f','#12a39a','#1d56d6','#8a3ffc','#ff5d73','#ffffff','#9aa0a6','#111111'];
 function gUI(){const c=S.car,step=(k,lab,lo,hi)=>`<div class="gf"><label>${lab}</label><div class="gstep"><button data-gs="${k}" data-gd="-1" ${+c[k]<=lo?'disabled':''} aria-label="Fewer ${lab}">−</button><b>${c[k]}</b><button data-gs="${k}" data-gd="1" ${+c[k]>=hi?'disabled':''} aria-label="More ${lab}">+</button><span class="gdots">${'■'.repeat(+c[k])}${'□'.repeat(hi-(+c[k]))}</span></div>${GHELP[k]?`<small>${GHELP[k]}</small>`:''}</div>`,seg=(k,lab)=>`<div class="gf"><label>${lab}</label><div class="gseg">${GOPT[k].map(([v,n])=>`<button class="${String(c[k])==String(v)?'sel':''}" data-gk="${k}" data-gv="${v}">${n}</button>`).join('')}</div>${GHELP[k]?`<small>${GHELP[k]}</small>`:''}</div>`;
  const col=(k,lab)=>`<div class="gf"><label>${lab}</label><div class="gcol"><input type="color" id="gc_${k}" value="${esc(c[k])}" data-gc="${k}">${SW.map(h=>`<button style="background:${h}" data-gc2="${k}" data-gv="${h}" aria-label="${h}" class="${c[k]==h?'sel':''}"></button>`).join('')}</div></div>`;
  const spo=(k,lab)=>`<div class="gf"><label>${lab}</label><select id="gs_${k}" data-gsel="${k}">${A.SPONSORS.map((sp,i)=>`<option value="${i}" ${+c[k]==i?'selected':''}>${sp.n} · ${sp.sub.toLowerCase()}</option>`).join('')}</select></div>`;
  $('gPanel').innerHTML=`<h3>My cars (${S.cars.length})</h3><div class="gcars">${S.cars.map(x=>`<button class="gcar${x.id==c.id?' sel':''}" data-gcar="${esc(x.id)}"><i style="background:linear-gradient(135deg,${esc(x.c)} 60%,${esc(x.a)} 60%)"></i><span>${esc(x.name||'My car')}</span></button>`).join('')}</div>
-  <div class="gcact"><button data-gnew="1">+ New car</button><button data-gcopy="1">⧉ Copy</button><button data-gdel="1" class="gdel">🗑 Delete</button></div>
+  <div class="gcact"><button data-gnew="1">+ New car</button><button data-ghyper="1" class="ghyp">⚡ Super fast car</button><button data-gcopy="1">⧉ Copy</button><button data-gdel="1" class="gdel">🗑 Delete</button></div>
   <h3>Identity</h3><div class="gf"><label for="g_name">Team name</label><input id="g_name" maxlength="24" value="${esc(c.name)}" data-gt="name"></div>
   <div class="g2"><div class="gf"><label for="g_d">Driver name</label><input id="g_d" maxlength="18" value="${esc(c.d)}" data-gt="d"></div><div class="gf"><label for="g_num">Number</label><input id="g_num" type="number" min="1" max="99" value="${esc(c.num)}" data-gt="num"></div></div>
   <h3>Paint</h3>${col('c','Main colour')}${col('a','Accent colour')}${seg('pattern','Livery pattern')}${seg('finish','Paint finish')}${col('h','Helmet')}${col('rim','Wheels')}${seg('halo','Halo')}
   <h3>Body</h3>${seg('pod','Sidepods')}${seg('fin','Shark fin')}
-  <h3>Performance</h3>${seg('aero','Aero package')}${seg('engine','Engine mode')}${seg('gear','Gearing')}${seg('brakes','Brakes')}
+  <h3>Performance</h3>${seg('aero','Aero package')}${seg('hyper','⚡ Super fast mode')}${seg('engine','Engine mode')}${seg('gear','Gearing')}${seg('brakes','Brakes')}
   <h3>Advanced engineering</h3>${step('engines','Engines',1,4)}${step('turbos','Turbochargers',0,3)}${step('batt','ERS batteries',1,3)}${step('rwings','Rear wings',1,3)}${step('fwel','Front wing elements',2,5)}
   ${seg('wheels','Wheels')}${seg('tyrew','Tyre width')}${seg('wsize','Wheel size')}${seg('blen','Body length')}${seg('ride','Ride height')}
   <h3>Sound and effects</h3>${seg('snd','Engine sound')}${seg('flames','Exhaust flames')}
@@ -1125,6 +1127,7 @@ function gUI(){const c=S.car,step=(k,lab,lo,hi)=>`<div class="gf"><label>${lab}<
 function gStats(){const st=carStats();$('gStats').innerHTML=`<b>${esc(S.car.name||'My Team')} #${esc(S.car.num)}</b><small>Driver: ${esc(S.car.d||'You')}</small><div class="gn">${st.nums.map(([n,v])=>`<div><em>${v}</em><span>${n}</span></div>`).join('')}</div>`+st.bars.map(([n,v])=>`<div class="gs"><span>${n}</span><i><u style="width:${v}%"></u></i><em>${v}</em></div>`).join('')}
 $('gPanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.gk){S.car[d.gk]=isNaN(+d.gv)?d.gv:+d.gv;gUI();rebuildCar()}
+ if(d.ghyper){const c=Object.assign({},CAR_DEF,{id:newCarId(),name:'Hyperion X',d:'You',num:1,c:'#0b0c10',a:'#00e5ff',h:'#00e5ff',rim:'#c0c4cc',pattern:'bolt',finish:'metallic',aero:0,engine:0,gear:2,brakes:1,engines:2,turbos:2,rwings:1,fwel:3,tyrew:2,snd:'v12',flames:1,glow:'#00e5ff',hyper:1});S.cars.push(c);selectCar(c.id)}
  if(d.gc2){S.car[d.gc2]=d.gv;gUI();rebuildCar()}
  if(d.gs){const lim={engines:[1,4],turbos:[0,3],batt:[1,3],rwings:[1,3],fwel:[2,5]}[d.gs];S.car[d.gs]=clamp((+S.car[d.gs]||0)+(+d.gd),lim[0],lim[1]);gUI();rebuildCar()}
  if(d.greset){const keep={id:S.car.id,name:S.car.name,d:S.car.d,num:S.car.num};Object.assign(S.car,CAR_DEF,keep);gUI();rebuildCar()}
