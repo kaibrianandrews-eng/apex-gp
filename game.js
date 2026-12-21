@@ -1356,5 +1356,9 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   if(P.dummy){specCam(dt,tsec);specFrame(dt,tsec)}else{if(!pitCam(dt))camFollow(P,camMode==3?3:camMode,dt);sunFollow(P);updHUD(dt);tutFrame(dt)}updCrews(paused?0:dt,tsec);pitHudFrame(dt)}
  tunnelLight(dt);const crowdSrc=P.dummy&&SPEC.cheerT>0?CARS.concat([curSeat()]):CARS;const ex=T.crowdUpdate(tsec,crowdSrc,dt);updSnd(P.dummy?{x:cam.position.x,z:cam.position.z,h:0,v:0}:P,CARS,ex);updRain(dt);if(P.dummy&&!paused)renderBigScreen();SM.update(paused?0:dt,pScale());FX.update(paused?0:dt,pScale());rend(tsec,(!P||P.dummy||paused||camMode==3||pitCamOn)?0:P.v)}
 requestAnimationFrame(loop);
+/* ---------- update check: tells players when a newer version is online ---------- */
+(function(){const me=(document.querySelector('script[src*="game.js"]')||{}).src||'',cur=(me.match(/[?&]v=(\w+)/)||[])[1];if(!cur||!/^https?:/.test(location.protocol))return;
+ const chk=()=>fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const v=(t.match(/game\.js\?v=(\w+)/)||[])[1];if(v&&v!==cur&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.textContent='⟳ A new version of Apex GP is ready: click to update';b.onclick=()=>location.reload();document.body.appendChild(b)}}).catch(()=>{});
+ setTimeout(chk,2500);setInterval(chk,300000)})();
 window.claude?.hot?.snapshot?.(()=>({S}));
 })();
