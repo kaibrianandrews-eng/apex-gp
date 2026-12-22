@@ -92,6 +92,23 @@ A.makeCar=function(t,opt){opt=opt||{};
  if(CU.fin!==0&&CU.fin!=='0')for(const z of [.012,-.012]){const n=add(cg('numP',()=>new THREE.PlaneGeometry(.42,.21)),nm,-1.85,.8,z,false);n.rotation.y=z>0?0:Math.PI}
  const nn=add(cg('numP',()=>new THREE.PlaneGeometry(.42,.21)),nm,2.25,.425,0,false);nn.rotation.set(-Math.PI/2,0,-Math.PI/2);
  for(const z of [.45,-.45]){add(cg('mir',()=>new THREE.BoxGeometry(.06,.07,.16)),acc,.52,.86,z);const st=add(cg('mst',()=>new THREE.CylinderGeometry(.012,.012,.2,5)),carb,.52,.79,z*.82);st.rotation.x=z>0?-.9:.9}
+ // fine detail: bargeboards, floor strakes, brake ducts, cockpit, antenna, pitot, louvres, winglets
+ if(A.GQ!==0){const FWX=+CU.wheels==6?2.1:1.88;
+  for(const z of [1,-1]){
+   for(let k=0;k<3;k++){const x0=.62+k*.2,h=.34-k*.05;add(cg('bb'+k,()=>plate([[x0,.11],[x0+.34,.11],[x0+.3,h],[x0+.04,h-.04]],.012)),k==1?acc:carb,0,0,z*(.66+k*.035))}
+   for(let k=0;k<4;k++)add(cg('strk',()=>plate([[0,0],[.32,0],[.3,.07],[.05,.09]],.01)),carb,-1.15+k*.42,.135,z*.83);
+   const bd=add(cg('bduct',()=>{const g=new THREE.CylinderGeometry(.13,.15,.1,14,1,true);g.rotateX(Math.PI/2);return g}),carb,FWX,.33,z*.6);
+   const bdIn=add(cg('bdin',()=>new THREE.CircleGeometry(.12,14)),blk,FWX,.33,z*.545,false);bdIn.rotation.y=z>0?Math.PI:0;
+   const cw=add(cg('cwing',()=>airfoil(.18,.09,-.04,.22)),acc,2.98,.33,z*.83);cw.rotation.z=-.4;
+   for(let k=0;k<4;k++)add(cg('rlouv',()=>new THREE.BoxGeometry(.12,.012,.02)),acc,-2.32-k*.11,1.05+k*.028,z*.556,false);
+   add(cg('ncam',()=>new THREE.BoxGeometry(.1,.04,.05)),blk,2.35,.47,z*.14)}
+  const sw=new THREE.Group();sw.position.set(.5,.84,0);sw.rotation.z=.9;body.add(sw);
+  const swm=new THREE.Mesh(cg('swh',()=>new THREE.BoxGeometry(.05,.13,.27)),blk);sw.add(swm);
+  const scr=new THREE.Mesh(cg('swscr',()=>new THREE.PlaneGeometry(.08,.06)),new THREE.MeshBasicMaterial({color:0x29d3ff}));scr.position.set(-.027,.01,0);scr.rotation.y=-Math.PI/2;sw.add(scr);
+  for(const z of [.12,-.12]){const gl=new THREE.Mesh(cg('glove',()=>new THREE.SphereGeometry(.045,8,6)),acc);gl.position.set(-.01,0,z);sw.add(gl)}
+  const an=add(cg('ant',()=>new THREE.CylinderGeometry(.006,.006,.3,4)),blk,-.75,1.0,.16,false);an.rotation.z=.25;
+  const pt=add(cg('pitot',()=>{const g=new THREE.CylinderGeometry(.008,.008,.32,5);g.rotateZ(Math.PI/2);return g}),carb,3.28,.44,0,false);
+ }
  // front wing
  const fw=[[3.36,.085,.36,.04,carb],[3.04,.15,.25,.33,paint],[2.86,.235,.21,.6,acc]];
  const ak=[.65,1,1.35][CU.aero!=null?+CU.aero:1],nfw=+CU.fwel||3;

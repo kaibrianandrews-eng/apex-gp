@@ -254,8 +254,19 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 b2=mix(bot,top,.22);ve
  const boxes=[];
  {const mid=PIT.BOX0+PIT.BOXD*3.5,i=idxOf(mid),len=PIT.BOXD*8+28;
   const b=new THREE.Group();
-  const base=new THREE.Mesh(new THREE.BoxGeometry(len,6,16),mStd({color:0xeef0f3,roughness:.6}));base.position.set(0,3,0);base.castShadow=base.receiveShadow=true;b.add(base);
-  const gl=new THREE.Mesh(new THREE.BoxGeometry(len,3.2,16.4),mStd({color:0x0d1a2a,metalness:.9,roughness:.1}));gl.position.y=7.6;b.add(gl);
+  // facade: concrete panels with vertical fins; glass floor with mullions and lit offices; LED strip under the roof
+  const fac=T_(ctex(512,128,(g,w,h)=>{g.fillStyle='#e9ecef';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){const gr=g.createLinearGradient(x,0,x+64,0);gr.addColorStop(0,'#d7dbe0');gr.addColorStop(.5,'#f3f5f7');gr.addColorStop(1,'#d9dde2');g.fillStyle=gr;g.fillRect(x+2,0,60,h);g.fillStyle='#b9bec6';g.fillRect(x,0,2,h)}
+   g.fillStyle='#c5cad1';g.fillRect(0,h-10,w,10);g.fillRect(0,0,w,6)}));fac.repeat.set(len/24,1);
+  const glt=T_(ctex(512,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1d3550');gr.addColorStop(.55,'#0b1726');gr.addColorStop(1,'#132539');g.fillStyle=gr;g.fillRect(0,0,w,h);
+   for(let x=0;x<w;x+=32){if(Math.random()<.55){g.fillStyle=`rgba(255,${200+Math.random()*40|0},150,${.18+Math.random()*.3})`;g.fillRect(x+3,h*.55,26,h*.4)}}
+   g.fillStyle='rgba(255,255,255,.18)';for(let k=0;k<6;k++){g.save();g.transform(1,0,-.6,1,0,0);g.fillRect(k*96+40,0,18,h);g.restore()}
+   g.fillStyle='#8f969f';for(let x=0;x<w;x+=32)g.fillRect(x,0,3,h);g.fillRect(0,h/2-2,w,3)}));glt.repeat.set(len/16,1);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(len,6,16),mStd({map:fac,roughness:.7}));base.position.set(0,3,0);base.castShadow=base.receiveShadow=true;b.add(base);
+  const glM=mStd({map:glt,metalness:.6,roughness:.12,emissive:0xffffff,emissiveMap:glt,emissiveIntensity:def.theme=='night'||def.theme=='dusk'?.9:.25});
+  const gl=new THREE.Mesh(new THREE.BoxGeometry(len,3.2,16.4),glM);gl.position.y=7.6;b.add(gl);
+  const led=new THREE.Mesh(new THREE.BoxGeometry(len+4,.14,.14),new THREE.MeshBasicMaterial({color:def.theme=='night'?0x40e0ff:0xffffff}));led.position.set(0,9.15,8.6);b.add(led);
+  for(let k=0;k<6;k++){const ac=new THREE.Mesh(new THREE.BoxGeometry(3,1.2,2.4),mStd({color:0xb8bec6,roughness:.6}));ac.position.set(-len/2+8+k*(len-16)/5,10.4,-3+(k%2)*3);ac.castShadow=true;b.add(ac)}
+  for(let x=-len/2;x<=len/2;x+=8){const fin=new THREE.Mesh(new THREE.BoxGeometry(.35,3.3,.6),mStd({color:0xdfe3e8,roughness:.5}));fin.position.set(x,7.6,8.35);b.add(fin)}
   const roof=new THREE.Mesh(new THREE.BoxGeometry(len+4,.6,19),mStd({color:0xdfe3e8}));roof.position.set(0,9.5,-1);roof.castShadow=true;b.add(roof);
   b.position.set(PX[i]+NX[i]*(PIT.GAR-8.05),0,PZ[i]+NZ[i]*(PIT.GAR-8.05));b.rotation.y=-ANG[i];add(b);
   const dark=mLam({color:0x15171c});
@@ -272,17 +283,22 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 b2=mix(bot,top,.22);ve
  function flag(x,y,z,m,sp,amp){const g=new THREE.Group();g.position.set(x,y,z);const p=new THREE.Mesh(poleG,poleM);g.add(p);const pv=new THREE.Group();pv.position.y=2.6;const f=new THREE.Mesh(flagG,m);pv.add(f);g.add(pv);add(g);flags.push({g:pv,ph:Math.random()*6,sp:sp||3,amp:amp||.6})}
  const shirt=[0xe10600,0xffffff,0xffd400,0x1d56d6,0x0b7d4f,0xff8a00,0x222222,0xff5d73,0x12a39a,0x9b59b6];
  const skin=[0xf1c9a5,0xd9a27b,0xa86b45,0x7a4a2e,0xf7dcc4];
- const stM=mStd({color:0xa8adb5,roughness:.9}),rfM=mStd({color:def.theme=='night'?0x30343d:0xf4f5f7,roughness:.5}),seatM=mLam({color:0x2550a8});
+ const stM=mStd({color:0xa8adb5,roughness:.9}),rfM=mStd({color:def.theme=='night'?0x30343d:0xf4f5f7,roughness:.5}),seatM=mLam({color:0x2550a8}),seatM2=mLam({color:0xd8dde4});
  function stand(s,side,len,label){const i=idxOf(s),off=HW+14,nx=NX[i]*side,nz=NZ[i]*side,tx=Math.cos(ANG[i]),tz=Math.sin(ANG[i]);
   const ox=PX[i]+nx*off,oz=PZ[i]+nz*off;
   for(const [a,b] of [[-len/2,0],[len/2,0],[-len/2,12],[len/2,12],[0,6]]){if(!clear(ox+tx*a+nx*b,oz+tz*a+nz*b,HW+12,i))return false}
   const g=new THREE.Group();const rows=8;
   for(let r=0;r<rows;r++){const top=.7+r*.6,st=new THREE.Mesh(new THREE.BoxGeometry(len,top,1.15),stM);st.position.set(0,top/2,1+r*1.15);st.castShadow=st.receiveShadow=true;g.add(st);
-   const seat=new THREE.Mesh(new THREE.BoxGeometry(len,.12,.5),seatM);seat.position.set(0,top+.06,1+r*1.15+.2);g.add(seat)}
+   const seat=new THREE.Mesh(new THREE.BoxGeometry(len,.12,.5),r%3==2?seatM2:seatM);seat.position.set(0,top+.06,1+r*1.15+.2);g.add(seat)}
   const back=new THREE.Mesh(new THREE.BoxGeometry(len,6.5,.4),stM);back.position.set(0,3.25,1+rows*1.15);g.add(back);
   const roof=new THREE.Mesh(new THREE.BoxGeometry(len+2,.35,rows*1.15+3),rfM);roof.position.set(0,9.6,rows*1.15/2+.2);roof.rotation.x=-.06;roof.castShadow=true;g.add(roof);
   {const fm=mLam({map:T_(A.sponsorTex(9+stands.length,1024,96)),side:DS});const fa=new THREE.Mesh(new THREE.PlaneGeometry(len+2,2.2),fm);fa.position.set(0,8.6,-.15);fa.rotation.y=Math.PI;g.add(fa);disp.push(fa.geometry)}
   for(const x of [-len/2,0,len/2]){const p=new THREE.Mesh(new THREE.BoxGeometry(.4,9.6,.4),stM);p.position.set(x,4.8,1+rows*1.15);g.add(p)}
+  // cantilever roof trusses and a light strip under the roof edge
+  const tM=mStd({color:0x7d8590,metalness:.6,roughness:.4}),nT=Math.max(3,Math.round(len/8));
+  for(let k=0;k<=nT;k++){const x=-len/2+k*len/nT,d=rows*1.15+2.5;const bm=new THREE.Mesh(new THREE.BoxGeometry(.22,.5,d),tM);bm.position.set(x,9.95,rows*1.15/2+.2);bm.rotation.x=-.06;g.add(bm);
+   const br=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,Math.hypot(d*.55,3.2)),tM);br.position.set(x,8.2,1+rows*1.15-d*.27);br.rotation.x=Math.atan2(3.2,d*.55);g.add(br)}
+  const lst=new THREE.Mesh(new THREE.BoxGeometry(len,.1,.1),new THREE.MeshBasicMaterial({color:0xfff3d6}));lst.position.set(0,9.35,-.9);g.add(lst);
   g.position.set(ox,0,oz);g.rotation.y=-ANG[i]+(side<0?Math.PI:0);add(g);
   const si=stands.length,from=people.length;
   for(let r=0;r<rows;r++)for(let x=-len/2+.5;x<len/2-.3;x+=.62){if(Math.random()<.1)continue;const lz=1+r*1.15+.15,y=.7+r*.6+.12;

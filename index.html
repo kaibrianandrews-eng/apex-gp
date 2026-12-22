@@ -214,6 +214,69 @@ body.tt #tower,body.tt #boxBtn,body.tt #pos b{display:none}body.sprint #boxBtn,b
 #title .tglogo .tgsub{font:700 clamp(12px,1.8vw,16px) Barlow,sans-serif;letter-spacing:.55em;text-transform:uppercase;opacity:.75;margin-top:12px;padding-left:.55em}
 #title .tg>span{position:relative;font:700 clamp(14px,2vw,18px) Barlow,sans-serif!important;letter-spacing:.22em;text-transform:uppercase;border:1px solid rgba(255,255,255,.45)!important;background:rgba(255,255,255,.04);border-radius:3px!important;padding:14px 30px!important}
 #title .tg>small{position:absolute;bottom:22px;left:0;right:0;text-align:center;font:500 12px Barlow,sans-serif;opacity:.5;padding:0 16px}
+/* screen wipe */
+#wipe{position:fixed;inset:-10vh -30vw;z-index:40;pointer-events:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(105deg,#e10600 0 18%,#fff 18% 19%,#0b0c10 19% 81%,#fff 81% 82%,#e10600 82%);transform:translateX(-140%) skewX(-14deg);visibility:hidden}
+#wipe b{font:italic 800 clamp(40px,7vw,80px) "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:#fff;transform:skewX(14deg);letter-spacing:-.01em}#wipe b em{font-style:inherit;color:#e10600;margin-left:.1em}
+#wipe i{position:absolute;left:30%;right:30%;top:58%;height:3px;background:linear-gradient(90deg,transparent,#e10600,transparent)}
+#wipe.in{visibility:visible;transform:translateX(0) skewX(-14deg);transition:transform .36s cubic-bezier(.7,0,.3,1)}
+#wipe.out{visibility:visible;transform:translateX(140%) skewX(-14deg);transition:transform .5s cubic-bezier(.7,0,.3,1)}
+/* menu entrance */
+#menu.enter .set{animation:mPanel .65s cubic-bezier(.2,.85,.2,1) both}#menu.enter .set+.set{animation-delay:.08s}
+#menu.enter .set>*{animation:mItem .5s cubic-bezier(.2,.85,.2,1) both;animation-delay:calc(var(--d,0)*50ms + .12s)}
+#menu.enter #trks>.tc{animation:mCard .5s cubic-bezier(.2,.85,.2,1.2) both;animation-delay:calc(var(--d,0)*40ms + .3s)}
+#menu.enter h1{animation:mH1 .8s cubic-bezier(.2,.85,.2,1) both}
+@keyframes mPanel{from{opacity:0;transform:translateX(40px)}}@keyframes mItem{from{opacity:0;transform:translateY(14px)}}@keyframes mCard{from{opacity:0;transform:translateY(18px) scale(.92)}}@keyframes mH1{from{opacity:0;transform:translateX(-60px) skewX(-10deg);filter:blur(6px)}}
+#menu h1{background:linear-gradient(100deg,#fff 0 40%,#ffd9d6 47%,#fff 54% 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:lshine2 5s 1.2s ease-in-out infinite}
+@keyframes lshine2{0%,70%{background-position:100% 0}100%{background-position:-100% 0}}
+/* buttons and circuit cards */
+.opt,.tc,.go,#garageBtn,#trackBtn,#tutBtn,#mpBtn{transition:transform .18s cubic-bezier(.2,.8,.2,1.4),box-shadow .2s,border-color .2s,background-color .2s}
+.opt:active,.tc:active,.go:active{transform:scale(.95)!important}
+.opt.pop{animation:pop .35s cubic-bezier(.2,.8,.2,1.6)}@keyframes pop{0%{transform:scale(.88)}100%{transform:none}}
+.tc:hover,.tc:focus-visible{transform:translateY(-4px) scale(1.02);box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.tc.sel{box-shadow:0 0 0 1px rgba(255,212,0,.5),0 0 22px rgba(255,212,0,.25);animation:selGlow 2.4s ease-in-out infinite}
+.tc.sel.pop{animation:pop .4s cubic-bezier(.2,.8,.2,1.6),selGlow 2.4s .4s ease-in-out infinite}
+@keyframes selGlow{50%{box-shadow:0 0 0 1px rgba(255,212,0,.8),0 0 34px rgba(255,212,0,.45)}}
+.tc b{transition:color .2s}.tc.sel b{color:var(--accent)}
+.go{position:relative;overflow:hidden}.go::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:goSh 3.2s 1s ease-in-out infinite}
+@keyframes goSh{0%,65%{left:-60%}100%{left:130%}}
+#mfade{position:fixed;inset:0;z-index:0;background:#000;opacity:0;pointer-events:none}#mfade.go{animation:mfade .7s ease-out}@keyframes mfade{0%{opacity:0}20%{opacity:.85}100%{opacity:0}}
+/* HUD pops */
+#pos.pp,#pLap.pp{animation:hpop .5s cubic-bezier(.2,.8,.2,1.6)}#pos.gain{animation:hpop .5s cubic-bezier(.2,.8,.2,1.6),hgain 1.2s ease-out}
+@keyframes hpop{0%{transform:scale(1.45)}100%{transform:none}}@keyframes hgain{0%{box-shadow:0 0 0 0 rgba(33,212,91,.9);background:#21d45b}100%{box-shadow:0 0 0 14px rgba(33,212,91,0)}}
+#pause .set,#res .set,#mp .set,#tbConfirm .set,#gConfirm .set{animation:ovIn .38s cubic-bezier(.2,.85,.2,1.2) both}@keyframes ovIn{from{opacity:0;transform:translateY(18px) scale(.94)}}
+#res tr{animation:rowIn .45s cubic-bezier(.2,.85,.2,1) both}#res tr:nth-child(1){animation-delay:0.21s}#res tr:nth-child(2){animation-delay:0.27s}#res tr:nth-child(3){animation-delay:0.33s}#res tr:nth-child(4){animation-delay:0.39s}#res tr:nth-child(5){animation-delay:0.45s}#res tr:nth-child(6){animation-delay:0.51s}#res tr:nth-child(7){animation-delay:0.57s}#res tr:nth-child(8){animation-delay:0.63s}#res tr:nth-child(9){animation-delay:0.69s}#res tr:nth-child(10){animation-delay:0.75s}#res tr:nth-child(11){animation-delay:0.81s}#res tr:nth-child(12){animation-delay:0.87s}#res tr:nth-child(13){animation-delay:0.93s}#res tr:nth-child(14){animation-delay:0.99s}#res tr:nth-child(15){animation-delay:1.05s}#res tr:nth-child(16){animation-delay:1.11s}#res tr:nth-child(17){animation-delay:1.17s}#res tr:nth-child(18){animation-delay:1.23s}#res tr:nth-child(19){animation-delay:1.29s}#res tr:nth-child(20){animation-delay:1.35s}
+@keyframes rowIn{from{opacity:0;transform:translateX(-24px)}}
+#hud>.box,#tower{animation:hudIn .6s cubic-bezier(.2,.85,.2,1) both}@keyframes hudIn{from{opacity:0;transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){#wipe{display:none}.tc,.opt,#res tr,#hud>.box,#pos,#pLap{animation:none!important;transition:none!important}}
+
+/* cinematic title */
+#title .tb{animation:tbk2 3.2s forwards!important;animation-play-state:paused}@keyframes tbk2{0%{opacity:1}11%{opacity:.4}37%{opacity:.4}39%{opacity:0}100%{opacity:0}}
+#title .tvig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.05) 25%,rgba(0,0,0,.72) 100%);opacity:0;animation:fin2 .8s 2.4s forwards;animation-play-state:paused}@keyframes fin2{to{opacity:1}}
+#title .lb{position:absolute;left:0;right:0;height:0;background:#000;z-index:3;animation:lbin 3.2s forwards;animation-play-state:paused}#title .lbT{top:0}#title .lbB{bottom:0}
+@keyframes lbin{0%{height:0}10%{height:12vh}74%{height:12vh}80%{height:6.5vh}100%{height:6.5vh}}
+#title .tfl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4;animation:tfl 3.2s forwards;animation-play-state:paused}
+@keyframes tfl{0%,38.5%{opacity:0}39.2%{opacity:.45}42%{opacity:0}74.5%{opacity:0}75.3%{opacity:.9}84%{opacity:0}100%{opacity:0}}
+#title .tp span{text-shadow:0 2px 12px #000}#title .tp{animation:tpr 1.15s .15s both!important;animation-play-state:paused}
+#title .tcap{position:absolute;left:6vw;bottom:15vh;z-index:3;display:flex;flex-direction:column;align-items:flex-start;opacity:0;animation:tcap 1.15s 1.25s both;animation-play-state:paused}
+#title .tcap i{display:block;height:4px;width:0;background:var(--red);animation:tcapl .5s 1.3s forwards;animation-play-state:paused}
+#title .tcap b{font:italic 800 clamp(26px,4vw,46px)/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;margin-top:8px;text-shadow:0 3px 18px #000}#title .tcap span{font:700 clamp(13px,1.6vw,17px) Barlow,sans-serif;letter-spacing:.3em;text-transform:uppercase;opacity:.85;text-shadow:0 2px 10px #000}
+@keyframes tcap{0%{opacity:0;transform:translateX(-30px)}18%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateX(20px)}}@keyframes tcapl{to{width:140px}}
+#title .tl b{animation:none!important;background:none;-webkit-text-fill-color:initial;display:flex;gap:0}
+#title .tl b span{font:inherit;background:none;padding:0;margin:0;display:inline-block;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 0 0 rgba(255,255,255,0),0 10px 30px rgba(0,0,0,.85);animation:lslam .6s calc(2.4s + var(--i)*.05s) cubic-bezier(.2,.9,.25,1.25) both,lglow 3.6s calc(3.4s + var(--i)*.07s) ease-in-out infinite}
+#title .tl b span.r{color:#ff1e12;-webkit-text-fill-color:#ff1e12}
+#title .tl b span.sp{width:.28em}
+@keyframes lslam{0%{opacity:0;transform:translateY(-.35em) scale(2.4) rotate(-6deg);filter:blur(10px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes lglow{0%,70%,100%{text-shadow:0 0 0 rgba(255,255,255,0),0 10px 30px rgba(0,0,0,.85)}80%{text-shadow:0 0 22px rgba(255,255,255,.95),0 10px 30px rgba(0,0,0,.85)}}
+@keyframes lshine{0%,60%{background-position:100% 0}100%{background-position:-100% 0}}
+#title .tl .tsub{animation:tsub .7s 3s cubic-bezier(.2,.8,.2,1) both!important;animation-play-state:paused}@keyframes tsub{from{clip-path:inset(0 100% 0 0);transform:skewX(-12deg)}to{clip-path:inset(0 0 0 0);transform:skewX(-12deg)}}
+#title .tl .tsub{transform:skewX(-12deg)}
+#title .tsl{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;animation:fin2 .3s 2.4s forwards;animation-play-state:paused}
+#title .tsl i{position:absolute;height:2px;left:-40%;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:tsl var(--d) var(--w) linear infinite;animation-play-state:paused}
+#title .tsl i.r{background:linear-gradient(90deg,transparent,rgba(255,40,20,.9),transparent)}
+@keyframes tsl{from{transform:translateX(0)}to{transform:translateX(480%)}}
+#title:not(.play) *{animation-play-state:paused!important}
+#title.play *{animation-play-state:running!important}
+@media (prefers-reduced-motion:reduce){#title *,#menu *,.tc{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 #title .tb{position:absolute;inset:0;background:#000;animation-play-state:paused;animation:tbk 3.2s forwards}@keyframes tbk{0%,55%{opacity:1}100%{opacity:.25}}
 #title .tp{position:absolute;display:flex;flex-direction:column;align-items:center;gap:8px;animation-play-state:paused;animation:tpr 2.4s .2s both}#title .tp span{font:600 16px Barlow;letter-spacing:.5px;opacity:.85}
 @keyframes tpr{0%{opacity:0;transform:scale(.96)}20%,75%{opacity:1;transform:none}100%{opacity:0}}
@@ -325,7 +388,7 @@ body.padnav :focus{outline:3px solid #ffd400!important;outline-offset:2px;box-sh
 .mbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mbtns button{font:800 16px "Barlow Condensed","Arial Narrow",Arial,sans-serif;border:0;border-radius:6px;padding:9px 14px;min-height:44px;color:#fff;background:#1c1d24}#mpBtn{background:linear-gradient(90deg,#1d56d6,#12a39a)!important}
 @media (pointer:coarse){#touch button{width:96px;height:96px;font-size:24px}#touch #bR{left:120px!important}#touch #bB{right:120px!important}#touch .sm{width:58px;height:58px;bottom:126px}}
 </style>
-<div id="title" class="gate"><div class="tg"><div class="tgfx"></div><div class="tglogo"><b>APEX<em>GP</em></b><i></i><small class="tgsub">Grand Prix Series</small></div><span>Click or press any key to start</span><small>Best with sound on 🔊 · An original racing game: every team, driver and sponsor is fictional</small></div><div class="tb"></div><div class="tp"><canvas id="tSp" width="360" height="90" style="width:min(300px,70vw);border-radius:4px"></canvas><span>presents</span></div><div class="tl"><i></i><b>APEX GP</b><span>Grand Prix Series · 9 circuits · 8 teams</span></div><div class="tk">Press any key or tap to start</div><div id="tSpons"></div></div>
+<div id="mfade"></div><div id="title" class="gate"><div class="tg"><div class="tgfx"></div><div class="tglogo"><b>APEX<em>GP</em></b><i></i><small class="tgsub">Grand Prix Series</small></div><span>Click or press any key to start</span><small>Best with sound on 🔊 · An original racing game: every team, driver and sponsor is fictional</small></div><div class="tb"></div><div class="tvig"></div><div class="tsl"></div><div class="lb lbT"></div><div class="lb lbB"></div><div class="tcap"><i></i><b id="tCapT">Grand Prix Series</b><span id="tCapS"></span></div><div class="tfl"></div><div class="tp"><canvas id="tSp" width="360" height="90" style="width:min(300px,70vw);border-radius:4px"></canvas><span>presents</span></div><div class="tl"><i></i><b id="tLogo" aria-label="APEX GP">APEX GP</b><span class="tsub">Grand Prix Series · 11 circuits · build your own</span></div><div class="tk">Press any key, tap, or press Ⓐ to start</div><div id="tSpons"></div></div>
 <div id="menu" class="ov" style="display:none">
   <div class="card">
     <div class="brand">
@@ -433,10 +496,10 @@ body.padnav :focus{outline:3px solid #ffd400!important;outline-offset:2px;box-sh
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="tracks.js?v=20261221i"></script>
-<script src="particles.js?v=20261221i"></script>
-<script src="music.js?v=20261221i"></script>
-<script src="cars.js?v=20261221i"></script>
-<script src="game.js?v=20261221i"></script>
+<script src="tracks.js?v=20261222a"></script>
+<script src="particles.js?v=20261222a"></script>
+<script src="music.js?v=20261222a"></script>
+<script src="cars.js?v=20261222a"></script>
+<script src="game.js?v=20261222a"></script>
 </body>
 </html>
